@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#64151d"/>
+      <stop offset="1" stop-color="#28080d"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b83238"/>
+      <stop offset="1" stop-color="#70151d"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="18"/>
+      <feOffset dy="18"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".45"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect x="48" y="48" width="928" height="928" rx="196" fill="url(#bg)"/>
+  <rect x="70" y="70" width="884" height="884" rx="176" fill="none" stroke="#c9a34f" stroke-width="18" opacity=".9"/>
+
+  <g filter="url(#shadow)">
+    <!-- paint brush -->
+    <path d="M715 194 824 303 489 638 380 529Z" fill="#d5b15c" stroke="#f0d487" stroke-width="12"/>
+    <path d="m715 194 43-43c17-17 45-17 62 0l53 53c17 17 17 45 0 62l-43 43Z" fill="#ead38d" stroke="#f6e5b2" stroke-width="12"/>
+    <path d="m380 529-56 56c-33 33-59 72-77 115l-20 48 48-20c43-18 82-44 115-77l56-56Z" fill="#8f202a" stroke="#d5b15c" stroke-width="12"/>
+
+    <!-- shield / mod emblem -->
+    <path d="M512 188 764 278v224c0 166-104 282-252 344-148-62-252-178-252-344V278Z" fill="url(#shield)" stroke="#e0bd62" stroke-width="20"/>
+    <path d="M512 236 714 308v190c0 130-77 224-202 282-125-58-202-152-202-282V308Z" fill="none" stroke="#f3d785" stroke-width="10" opacity=".55"/>
+
+    <!-- simple mask mark -->
+    <path d="M370 422c45-35 94-52 142-52s97 17 142 52v82c0 65-58 112-142 142-84-30-142-77-142-142Z" fill="#e4c36c"/>
+    <path d="M406 463c28-19 59-29 93-29s65 10 93 29" fill="none" stroke="#5c1118" stroke-width="18" stroke-linecap="round"/>
+    <circle cx="444" cy="482" r="18" fill="#5c1118"/>
+    <circle cx="580" cy="482" r="18" fill="#5c1118"/>
+    <path d="M468 550c28 22 60 22 88 0" fill="none" stroke="#5c1118" stroke-width="18" stroke-linecap="round"/>
+  </g>
+</svg>

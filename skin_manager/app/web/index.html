@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="暗黑地牢本地 Mod 整合器">
+  <title>暗黑地牢 · Mod 整合器</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <nav class="feature-rail" aria-label="管理器功能">
+      <div class="rail-brand"><span aria-hidden="true">✦</span><strong>地牢工坊</strong></div>
+      <button id="browseHeroesBtn" class="rail-tab" type="button" aria-current="page"><span aria-hidden="true">♞</span>英雄外观</button>
+      <button id="browseContentBtn" class="rail-tab" type="button"><span aria-hidden="true">◇</span>内容 Mod</button>
+      <button id="presetsPageBtn" class="rail-tab" type="button"><span aria-hidden="true">☷</span>职业预设</button>
+      <button id="toolsPageBtn" class="rail-tab" type="button"><span aria-hidden="true">▤</span>资料管理</button>
+      <span id="connectionState" class="connection-state is-loading"><i></i>连接中</span>
+    </nav>
+    <div class="detail-column">
+    <header class="topbar">
+      <div class="brand"><h1 id="sectionTitle">英雄外观</h1></div>
+      <div class="top-actions">
+        <label class="search-box" for="heroSearch">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="heroSearch" type="search" placeholder="搜索英雄或内容包…" autocomplete="off">
+          <button id="clearSearchBtn" class="clear-search" type="button" aria-label="清空搜索" hidden>×</button>
+        </label>
+        <button id="importSkinBtn" class="button button-subtle" type="button">
+          <span class="button-icon" aria-hidden="true">＋</span>添加 Mod
+        </button>
+        <button id="buildBtn" class="button button-primary" type="button">
+          <span class="button-icon" aria-hidden="true">◆</span>比对并应用
+        </button>
+        <button id="recoverDeploymentBtn" class="button button-danger" type="button" hidden>恢复中断操作</button>
+      </div>
+    </header>
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span class="banner-icon" aria-hidden="true">!</span>
+      <span id="errorBannerText"></span>
+      <button id="dismissErrorBtn" class="icon-button" type="button" aria-label="关闭提示">×</button>
+    </div>
+
+    <main class="workspace">
+      <section class="content panel" aria-label="功能工作区">
+        <section id="presetsPage" hidden aria-label="职业预设">
+          <h2>职业模式与组合</h2>
+          <section class="play-mode-bar" aria-label="职业游玩模式">
+      <div class="play-mode-copy"><span class="section-kicker">PLAY MODE</span><strong id="playModeTitle">Mod职业游玩</strong><span id="playModeHint">原版职业皮肤与其他内容保留，切换后请比对并应用。</span></div>
+      <div class="play-mode-actions">
+        <label class="preset-label" for="modHeroPreset">Mod角色预设</label>
+        <select id="modHeroPreset" aria-label="选择Mod角色预设"></select>
+        <button id="saveModHeroPresetBtn" class="button button-subtle" type="button">保存当前组合</button>
+        <button id="modHeroesToggle" class="button button-primary" type="button" role="switch" aria-checked="true">Mod角色已开启</button>
+      </div>
+    </section>
+
+        </section>
+        <section id="toolsPage" hidden aria-label="资料管理">
+          <h2>资料库与维护</h2>
+          <section id="environmentPanel" aria-labelledby="environmentTitle">
+            <div class="environment-heading"><h3 id="environmentTitle">环境检测</h3>
+              <button id="environmentRefresh" class="button button-subtle button-small" type="button">重新检测</button>
+            </div>
+            <ul id="environmentChecks" aria-live="polite"></ul>
+            <div class="environment-actions">
+              <button id="chooseGame" class="button button-primary" type="button" hidden>选择游戏目录</button>
+              <button id="firstPreview" class="button button-primary" type="button" hidden>预览第一套皮肤</button>
+              <span id="firstPreviewName"></span>
+            </div>
+            <div id="firstPreviewPlayer"></div>
+          </section>
+          <div class="tool-actions">
+            <button id="manageLibraryBtn" class="button button-subtle" type="button">
+          <span class="button-icon" aria-hidden="true">▣</span>管理皮肤库
+        </button>
+        <button id="rescanBtn" class="button button-subtle" type="button">
+          <span class="button-icon" aria-hidden="true">⟳</span>重新扫描
+        </button>
+        <button id="openOutputBtn" class="button button-subtle" type="button">打开输出目录</button>
+        <button id="quitBtn" class="button button-ghost" type="button" aria-label="退出管理器">退出</button>
+          </div>
+        <label class="duplicate-toggle"><input id="showDuplicatesToggle" type="checkbox">显示重复副本 <span id="duplicateCount"></span></label>
+          <details class="source-index"><summary>浏览全部来源 <span id="heroCount"></span></summary>
+            <div id="heroList" class="hero-list" role="list" aria-live="polite">
+          <div class="list-placeholder"><span class="mini-spinner"></span>正在读取英雄…</div>
+        </div>
+          </details>
+        </section>
+        <section id="contentBrowser" class="content-browser" aria-label="其他 Mod 分类选择" hidden>
+          <div class="gallery-heading"><div><p class="section-kicker">MOD COLLECTION</p><h2>其他 Mod</h2><p>按用途选择内容；混合包会同时显示多种内容标签。</p></div><span id="contentBrowserCount" class="count-badge"></span></div>
+          <div class="content-browser-toolbar">
+            <label for="contentFilter">查看 <select id="contentFilter"><option value="all">全部内容</option><option value="selected">已选内容</option><option value="gameplay">玩法内容</option><option value="appearance">外观与音频</option><option value="adaptation">待适配</option></select></label>
+            <span id="contentSelectionCount" class="toolbar-hint"></span>
+          </div>
+          <div id="contentCategoryFilters" class="gallery-filters content-category-filters" role="group" aria-label="按 Mod 用途筛选"></div>
+          <p id="contentBrowserNote" class="content-browser-note">“Mod角色”开关只控制新增职业。这里的饰品、怪癖、敌人等内容分别勾选，保存后请比对并应用。</p>
+          <div id="contentBrowserGrid" class="content-browser-grid" aria-live="polite"></div>
+        </section>
+        <section id="heroGallery" class="hero-gallery" aria-label="角色总览" hidden>
+          <div class="gallery-heading"><div><p class="section-kicker">HERO COLLECTION</p><h2>角色总览</h2><p>按头像找到角色，再选择需要的外观。</p></div><span id="galleryCount" class="count-badge"></span></div>
+          <div id="galleryFilters" class="gallery-filters" role="group" aria-label="筛选角色">
+            <button type="button" data-gallery-filter="official" aria-pressed="false">原版职业</button>
+            <button type="button" data-gallery-filter="mod" aria-pressed="false">Mod职业</button>
+            <button type="button" data-gallery-filter="active" aria-pressed="false">已选角色</button>
+            <button type="button" data-gallery-filter="all" aria-pressed="true">全部</button>
+          </div>
+          <div id="heroGalleryGrid" class="hero-gallery-grid" role="list"></div>
+        </section>
+        <div id="emptyState" class="empty-state">
+          <div class="empty-emblem" aria-hidden="true">✦</div>
+          <h2>选择一项内容</h2>
+          <p>在总览中选择英雄或资源包，查看预览并配置生成 Mod。</p>
+        </div>
+
+        <div id="heroWorkspace" hidden>
+          <div class="hero-heading">
+            <div id="heroAvatar" class="hero-avatar" aria-hidden="true">—</div>
+            <div class="hero-title-block">
+              <p class="section-kicker">HERO PROFILE</p>
+              <h2 id="heroName">—</h2>
+              <p id="heroMeta" class="hero-meta">—</p>
+            </div>
+          </div>
+
+          <div id="selectionStrip" class="selection-strip" aria-live="polite">
+            <div class="selection-copy">
+              <span class="selection-label">上次整合</span>
+              <strong id="lastBuildName">—</strong>
+            </div>
+            <div class="selection-copy">
+              <span id="choiceLabel" class="selection-label">本次选择</span>
+              <strong id="selectionName">—</strong>
+            </div>
+            <button id="deactivateBtn" class="button button-small button-ghost" type="button">取消选用</button>
+          </div>
+
+          <div class="content-toolbar">
+            <div>
+              <p class="section-kicker">SKELETON PACKS</p>
+              <h3>可用骨骼包 <span id="packCount" class="inline-count">0</span></h3>
+            </div>
+            <p id="packHint" class="toolbar-hint">选择一个卡片查看详情</p>
+          </div>
+
+          <details class="pack-guide">
+            <summary>怎么看皮肤完整度</summary>
+            <div class="pack-guide-details">
+              <span><b>四槽完整</b>：覆盖 A-D；<b>多槽</b>：只覆盖其中几个；<b>单槽</b>：只提供一个槽位。</span>
+              <span>当前列表是完整骨骼包。四槽不是使用要求；缺少的槽位不会从旧皮肤自动补齐，通常会回到原版。额外资源提示表示该 Mod 还带有英雄目录以外的资源，可能包括技能、图标、特效或其他共用内容，具体以包内实际文件为准。</span>
+            </div>
+          </details>
+
+          <div class="skin-inspector">
+            <div id="packList" class="pack-list" role="list" aria-live="polite"></div>
+            <section id="motionPanel" class="motion-panel" aria-label="皮肤动画预览" hidden>
+              <div class="motion-heading">
+                <h3>动画预览</h3>
+                <button id="motionZoom" class="button button-small button-subtle" type="button" aria-haspopup="dialog">⤢ 放大动画</button>
+              </div>
+              <strong id="motionTitle"></strong>
+              <div class="motion-stage">
+                <video id="motionVideo" muted loop playsinline controls hidden aria-label="皮肤动作"></video>
+                <p id="motionStatus" role="status"></p>
+              </div>
+              <div class="motion-controls">
+                <label>外观槽位<select id="motionSlot"></select></label>
+                <label>动作<select id="motionAction"></select></label>
+              </div>
+              <button id="motionExternal" class="button button-small button-ghost" type="button" hidden>在独立查看器打开 ↗</button>
+              <button id="motionRetry" class="button button-small button-subtle" type="button" hidden>重新预览</button>
+            </section>
+          </div>
+        </div>
+
+        <div id="contentWorkspace" hidden>
+          <button id="backToContentBtn" class="button button-small button-ghost" type="button">← 其他 Mod</button>
+          <div class="hero-heading">
+            <div id="contentAvatar" class="hero-avatar content-avatar" aria-hidden="true">◇</div>
+            <div class="hero-title-block">
+              <p id="contentCategoryKicker" class="section-kicker">OPTIONAL CONTENT</p>
+              <h2 class="content-heading-title"><span id="contentName">—</span><span id="contentVariantBadge" class="variant-badge variant-badge-heading" hidden></span></h2>
+              <p id="contentMeta" class="hero-meta">—</p>
+            </div>
+            <div id="contentActiveBadge" class="active-badge" hidden><span></span>已加入构建</div>
+          </div>
+
+          <div class="content-detail-grid">
+            <figure class="content-preview-card">
+              <div id="contentPreview" class="content-preview"><span class="preview-placeholder">✦</span></div>
+              <figcaption>内容包预览</figcaption>
+            </figure>
+            <section class="content-inspector" aria-label="内容包设置">
+              <div class="content-description"><span id="contentImpact" class="info-chip"></span><p id="contentSummary"></p><div id="contentTags" class="pack-info"></div><p id="contentSelectionNote" class="content-adaptation-note" hidden></p><div id="contentRelatedHeroes"></div></div>
+              <div id="contentToggleRow" class="content-toggle-row">
+                <div>
+                  <span id="contentToggleLabel" class="selection-label">生成选项</span>
+                  <strong id="contentToggleTitle">包含在生成 Mod 中</strong>
+                  <small id="contentToggleHint">取消勾选后，下次构建将不再复制此资源包。</small>
+                </div>
+                <label id="contentToggleControl" class="switch" title="包含在生成 Mod 中">
+                  <input id="contentEnabledToggle" type="checkbox">
+                  <span aria-hidden="true"></span>
+                </label>
+              </div>
+              <div class="content-facts">
+                <div><span>类型</span><strong id="contentCategory">—</strong></div>
+                <div><span>文件</span><strong id="contentFileCount">—</strong></div>
+                <div><span>大小</span><strong id="contentSize">—</strong></div>
+              </div>
+              <div class="content-section">
+                <span class="result-section-label">包含的资源目录</span>
+                <div id="contentRoots" class="pack-info"></div>
+              </div>
+              <div class="content-section">
+                <span class="result-section-label">识别到的项目</span>
+                <div id="contentItems" class="content-items"></div>
+              </div>
+              <div class="content-path" id="contentPath">—</div>
+              <div class="content-actions">
+                <button id="renameContentBtn" class="button button-subtle" type="button">重命名</button>
+                <button id="removeContentBtn" class="button button-danger" type="button">移除</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="statusbar">
+      <span id="statusText">准备就绪</span>
+      <span id="outputPath" class="output-path" title="生成 Mod 输出目录"></span>
+    </footer>
+    </div>
+  </div>
+
+  <div id="loadingOverlay" class="loading-overlay" hidden aria-live="polite" aria-label="正在处理">
+    <div class="loading-card">
+      <span class="spinner"></span>
+      <strong id="loadingText">正在处理…</strong>
+      <span id="loadingDetail">请稍候</span>
+    </div>
+  </div>
+
+  <dialog id="portraitDialog" class="preview-dialog" aria-labelledby="portraitTitle">
+    <div class="portrait-heading">
+      <strong id="portraitTitle"></strong>
+      <form method="dialog"><button class="button button-small button-subtle" autofocus>关闭</button></form>
+    </div>
+    <img id="portraitLarge" alt="">
+  </dialog>
+  <dialog id="motionDialog" class="preview-dialog" aria-label="放大动画预览"></dialog>
+
+  <div id="modalBackdrop" class="modal-backdrop" hidden>
+    <section id="buildDialog" class="modal" role="dialog" aria-modal="true" aria-labelledby="buildDialogTitle">
+      <button id="closeModalBtn" class="modal-close" type="button" aria-label="关闭">×</button>
+      <div class="modal-icon" aria-hidden="true">◆</div>
+      <p class="section-kicker">BUILD PREVIEW</p>
+      <h2 id="buildDialogTitle">应用这些更改？</h2>
+      <p class="modal-intro">官方直装目标会先从已有原版备份恢复，再应用所选 Mod。普通内容合并到生成目录。下方列出本次文件变更。</p>
+      <div class="build-summary">
+        <div class="summary-row"><span>活动英雄</span><strong id="summaryHeroCount">0</strong></div>
+        <div class="summary-row"><span>已勾选内容包</span><strong id="summaryContentCount">0</strong></div>
+        <div class="summary-row"><span>自动基础 Mod</span><strong id="summaryBaseMods">0 / 0</strong></div>
+        <div class="summary-row"><span>预计输出目录</span><strong id="summaryOutput">—</strong></div>
+      </div>
+      <div id="deploymentChanges" class="deployment-changes"></div>
+      <p id="summaryBaseWarning" class="modal-note" hidden><span aria-hidden="true">!</span><span></span></p>
+      <p class="modal-note"><span aria-hidden="true">!</span> Steam Mac 版使用 DLC 兼容目录。构建不会修改存档；请务必先退出游戏。</p>
+      <div class="modal-actions">
+        <button id="cancelBuildBtn" class="button button-subtle" type="button">取消</button>
+        <button id="confirmBuildBtn" class="button button-primary" type="button">应用更改</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="importResultBackdrop" class="modal-backdrop" hidden>
+    <section id="importResultDialog" class="modal" role="dialog" aria-modal="true" aria-labelledby="importResultTitle">
+      <button id="closeImportResultBtn" class="modal-close" type="button" aria-label="关闭">×</button>
+      <div class="modal-icon modal-icon-success" aria-hidden="true">✓</div>
+      <p class="section-kicker">IMPORT COMPLETE</p>
+      <h2 id="importResultTitle">皮肤已添加</h2>
+      <p id="importResultSourceName" class="result-source-name"></p>
+      <p id="importResultMessage" class="modal-intro">已复制到皮肤管理库，并完成识别。</p>
+      <div class="import-result-heroes-wrap">
+        <div class="result-section-label">识别到的英雄</div>
+        <div id="importResultHeroes" class="import-result-heroes" aria-live="polite"></div>
+      </div>
+      <div class="result-stat-grid">
+        <div class="result-stat"><span>英雄</span><strong id="importResultHeroCount">0</strong></div>
+        <div class="result-stat"><span>皮肤</span><strong id="importResultSkinCount">0</strong></div>
+        <div class="result-stat"><span>骨骼包</span><strong id="importResultPackCount">0</strong></div>
+      </div>
+      <div class="result-path-row">
+        <span>保存位置</span>
+        <code id="importResultPath">—</code>
+      </div>
+      <div class="modal-actions">
+        <button id="closeImportResultActionBtn" class="button button-subtle" type="button">关闭</button>
+        <button id="jumpImportHeroBtn" class="button button-primary" type="button">定位到第一个英雄</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="batchImportResultBackdrop" class="modal-backdrop" hidden>
+    <section id="batchImportResultDialog" class="modal modal-wide batch-import-dialog" role="dialog" aria-modal="true" aria-labelledby="batchImportResultTitle">
+      <button id="closeBatchImportResultBtn" class="modal-close" type="button" aria-label="关闭">×</button>
+      <div class="modal-icon modal-icon-success" aria-hidden="true">✓</div>
+      <p class="section-kicker">MOD IMPORT</p>
+      <h2 id="batchImportResultTitle">Mod 导入完成</h2>
+      <p id="batchImportResultMessage" class="modal-intro">已自动识别并逐项处理所选 Mod。</p>
+      <div class="batch-import-stat-grid" aria-live="polite">
+        <div class="result-stat"><span>成功</span><strong id="batchImportSuccessCount">0</strong></div>
+        <div class="result-stat"><span>失败</span><strong id="batchImportFailureCount">0</strong></div>
+        <div class="result-stat"><span>总计</span><strong id="batchImportTotalCount">0</strong></div>
+      </div>
+      <div id="batchImportResultList" class="batch-import-result-list" aria-live="polite"></div>
+      <div class="modal-actions">
+        <button id="closeBatchImportResultActionBtn" class="button button-subtle" type="button">关闭</button>
+        <button id="batchImportManageLibraryBtn" class="button button-primary" type="button">完成</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="libraryBackdrop" class="modal-backdrop" hidden>
+    <section id="libraryDialog" class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="libraryDialogTitle">
+      <button id="closeLibraryBtn" class="modal-close" type="button" aria-label="关闭">×</button>
+      <div class="modal-icon" aria-hidden="true">▣</div>
+      <p class="section-kicker">MANAGED LIBRARY</p>
+      <h2 id="libraryDialogTitle">管理皮肤库</h2>
+      <p class="modal-intro">这里列出由管理器复制保存的皮肤来源。移除只会删除管理库副本，不会修改原始 Mod 文件。</p>
+      <div class="library-filter-bar">
+        <div class="library-current-hero">
+          <span>当前角色</span>
+          <strong id="libraryHeroContext">—</strong>
+        </div>
+        <button id="libraryFilterBtn" class="button button-small button-subtle" type="button">查看全部来源</button>
+      </div>
+      <div class="library-location"><span>管理库位置</span><code id="libraryPath">—</code></div>
+      <div id="libraryList" class="library-list" aria-live="polite"></div>
+      <div class="modal-actions">
+        <button id="closeLibraryActionBtn" class="button button-subtle" type="button">关闭</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+  <script src="motion.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
