@@ -10,6 +10,10 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 
 
+def is_link(path):
+    return path.is_symlink() or (os.name == "nt" and os.path.isjunction(path))
+
+
 def _native_clone():
     if sys.platform != "darwin":
         return None

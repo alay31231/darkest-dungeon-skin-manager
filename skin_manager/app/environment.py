@@ -1,4 +1,4 @@
-"""Locate a macOS Steam installation and check the tools used for inline playback."""
+"""Locate a Steam installation and check the tools used for inline playback."""
 import os
 import json
 import re
@@ -24,15 +24,15 @@ def game_present(root):
 def find_game(parent, steam=STEAM, location=LOCATION):
     candidates = [parent]
     try:
-        saved = json.loads(location.read_text()).get("game_root")
+        saved = json.loads(location.read_text(encoding="utf-8")).get("game_root")
         if isinstance(saved, str) and saved:
             candidates.append(Path(saved))
     except (OSError, ValueError, AttributeError):
         pass
     libraries = [steam]
     try:
-        manifest = (steam / "steamapps/libraryfolders.vdf").read_text()
-        libraries.extend(Path(p.replace(chr(92) * 2, chr(92))) for p in re.findall(r'"path"\s+"([^"]+)"', manifest))
+        manifest = (steam / "steamapps/libraryfolders.vdf").read_text(encoding="utf-8-sig")
+        libraries.extend(Path(p.replace("\\\\", "\\")) for p in re.findall(r'"path"\s+"([^"]+)"', manifest))
     except (OSError, ValueError):
         pass
     candidates.extend(p / "steamapps/common/DarkestDungeon" for p in libraries)

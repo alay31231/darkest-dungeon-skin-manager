@@ -12,6 +12,8 @@
 
 演示皮肤为 ZIMIK 的《Abomination Skin》。你可以在管理器里预览自己安装的皮肤，下载包只提供管理器及配套文档。
 
+Windows 移植测试版的启动方法和实机验收范围见 [Windows 说明](WINDOWS.md)。
+
 ## 首次使用
 
 1. 解压 `darkest-dungeon-skin-manager-0.1.1-beta-macos.zip`，保留整个文件夹。在 macOS 13 或更高版本上，安装 Python 3.9 或更新版本，推荐 Python 3.12。

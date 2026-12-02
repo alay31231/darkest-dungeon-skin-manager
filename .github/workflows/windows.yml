@@ -13,3 +13,36 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -B -m unittest discover -s skin_manager/tests
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build the Windows ZIP from this commit
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://esotericsoftware.com/files/sv/skeletonViewer-2.1.27.jar -OutFile "$env:RUNNER_TEMP/viewer.jar"
+          python scripts/package_windows.py "$env:RUNNER_TEMP/viewer.jar"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Expand-Archive dist/DarkestDungeonSkinManager-Windows-test.zip '玩家 测试'
+          $tool = '玩家 测试/DarkestDungeonSkinManager-Windows/skin_manager/tools/skin_adaptation'
+          New-Item -ItemType Directory "$tool/vendor"
+          Copy-Item "$env:RUNNER_TEMP/viewer.jar" "$tool/vendor/skeletonViewer-2.1.27.jar"
+      - uses: actions/checkout@v4
+        with:
+          repository: brachna/SpineConverter2.1.27
+          ref: 993eaf58c4426c304a428d3a59ece71c419ff0eb
+          path: 玩家 测试/DarkestDungeonSkinManager-Windows/skin_manager/tools/skin_adaptation/vendor/SpineConverter2.1.27
+          persist-credentials: false
+      - name: Run packaged launcher and render a synthetic animation
+        timeout-minutes: 8
+        shell: pwsh
+        run: |
+          if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg -y --no-progress --limit-output
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          python -B scripts/test_windows_package.py '玩家 测试/DarkestDungeonSkinManager-Windows'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-playtest
+          path: dist/DarkestDungeonSkinManager-Windows-test.zip

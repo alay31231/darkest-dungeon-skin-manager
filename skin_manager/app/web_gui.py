@@ -1102,7 +1102,10 @@ class SkinManagerService:
     def open_output(self) -> Dict[str, Any]:
         if not self.output_path.exists():
             raise SkinManagerError("尚未生成 Mod，请先点击“构建生成 Mod”。")
-        os.startfile(self.output_path) if os.name == "nt" else subprocess.Popen(["open", str(self.output_path)])
+        if os.name == "nt":
+            os.startfile(self.output_path)
+        else:
+            subprocess.Popen(["open", str(self.output_path)])
         return {"message": "已在 Finder 中打开生成目录"}
 
 

@@ -24,6 +24,8 @@ from typing import Any, Iterable, Mapping, Sequence
 if __package__ in {None, ""}:  # direct ``python app/release_bundle.py``
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from skin_manager.file_ops import is_link
+
 SCHEMA_VERSION = 1
 DIRECT_DLC_HEROES = frozenset({"flagellant", "musketeer", "duelist", "runaway", "shieldbreaker"})
 MANAGER_FILES = (
@@ -59,13 +61,13 @@ def _write_json(path: Path, value: Any) -> None:
 
 
 def _safe_source_tree(source: Path) -> None:
-    if not source.is_dir() or source.is_symlink():
+    if not source.is_dir() or is_link(source):
         raise BundleError(f"来源目录不存在或是符号链接: {source}")
     for current, dirs, files in os.walk(source, topdown=True, followlinks=False):
         current_path = Path(current)
         for name in (*dirs, *files):
             candidate = current_path / name
-            if candidate.is_symlink():
+            if is_link(candidate):
                 raise BundleError(f"来源包含符号链接，已停止导出: {candidate}")
 
 

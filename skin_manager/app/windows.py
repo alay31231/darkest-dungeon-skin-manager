@@ -49,8 +49,9 @@ class FileStamp:
 
 
 class FileBasicInfo(ctypes.Structure):
-    _fields_ = [(name, ctypes.c_longlong) for name in ("creation", "access", "write", "change")]
-    _fields_.append(("attributes", wintypes.DWORD))
+    _fields_ = [("creation", ctypes.c_longlong), ("access", ctypes.c_longlong),
+                ("write", ctypes.c_longlong), ("change", ctypes.c_longlong),
+                ("attributes", wintypes.DWORD)]
 
 
 _file_info = ctypes.WinDLL("kernel32", use_last_error=True).GetFileInformationByHandleEx

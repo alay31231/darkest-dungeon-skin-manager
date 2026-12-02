@@ -30,7 +30,7 @@ from typing import Any, Iterable, Mapping, Optional, Sequence
 
 from . import hero_presets
 from .content_types import CATEGORY_LABELS, CONTENT_NOTES, content_selection_issue, describe_content
-from .file_ops import copy_build_file
+from .file_ops import is_link, copy_build_file
 from .hero_rules import is_official_hero, is_mod_hero_path
 from .localization import DLC_TRANSLATION, FEMININE_NAMES, remove_overlapping_hero_names
 
@@ -346,7 +346,10 @@ class Layout:
 
 
 def _resolved(path: Path | str) -> Path:
-    return Path(path).expanduser().resolve()
+    path = Path(path).expanduser()
+    if os.name == "nt" and any(is_link(part) for part in (path, *path.parents)):
+        raise SkinManagerError(f"路径包含符号链接或目录联接，请选择实际文件夹：{path}")
+    return path.resolve()
 
 
 def detect_layout(
@@ -476,6 +479,7 @@ def _base_mod_search_roots(game_root: Path) -> list[Path]:
     candidates = [
         root / "_osx" / "Darkest.app" / "Contents" / "Resources" / "data" / "dlc",
         root / "_osxnosteam" / "Darkest.app" / "Contents" / "Resources" / "data" / "dlc",
+        layout.dlc_root,
         # Portable release bundles keep baseline Mods under the manager so a
         # fresh install does not need to write into the active Mod directory.
         root / "skin_manager" / "base_mods",
@@ -533,7 +537,7 @@ def resolve_base_mod_sources(
         for identifier_raw, path_value in explicit_items:
             identifier = _normalise_base_mod_id(identifier_raw) or str(identifier_raw).strip()
             path = _resolved(path_value) if str(path_value).strip() else None
-            found = bool(path and path.is_dir() and not path.is_symlink())
+            found = bool(path and path.is_dir() and not is_link(path))
             records.append(
                 {
                     "id": identifier,
@@ -550,7 +554,7 @@ def resolve_base_mod_sources(
             found_root: Path | None = None
             for root in roots:
                 candidate = root / identifier
-                if candidate.is_dir() and not candidate.is_symlink():
+                if candidate.is_dir() and not is_link(candidate):
                     found_path = _resolved(candidate)
                     found_root = root
                     break
@@ -645,7 +649,7 @@ def _content_category_for_source(source: Path, title: str = "") -> str:
 def _best_effort_project_metadata(project_file: Path, fallback: str) -> dict[str, str]:
     """Read title/language/PublishedFileId without hiding a usable source."""
 
-    if not project_file.is_file() or project_file.is_symlink():
+    if not project_file.is_file() or is_link(project_file):
         return {"title": fallback, "language": "english", "published_file_id": ""}
     try:
         metadata = read_project_metadata(project_file)
@@ -693,7 +697,7 @@ def _content_runtime_files(source: Path) -> Iterable[tuple[Path, Path]]:
     from being emitted at a path the game never reads.
     """
 
-    if not source.is_dir() or source.is_symlink():
+    if not source.is_dir() or is_link(source):
         raise SkinManagerError(f"内容来源目录不存在或不可用: {source}")
     for current, dirs, files in os.walk(source, topdown=True, followlinks=False):
         current_path = Path(current)
@@ -701,14 +705,14 @@ def _content_runtime_files(source: Path) -> Iterable[tuple[Path, Path]]:
         dirs[:] = sorted(
             name
             for name in dirs
-            if not (current_path / name).is_symlink()
+            if not is_link(current_path / name)
             and _skip_reason(relative_dir / name, skip_shared_art=False, skip_admin=True) is None
             and (bool(relative_dir.parts) or name.casefold() in CONTENT_RUNTIME_ROOTS)
         )
         for file_name in sorted(files):
             source_file = current_path / file_name
             relative = source_file.relative_to(source)
-            if source_file.is_symlink():
+            if is_link(source_file):
                 raise SkinManagerError(f"内容来源包含符号链接，已拒绝: {source_file}")
             if _skip_reason(relative, skip_shared_art=False, skip_admin=True) is not None:
                 continue
@@ -723,16 +727,16 @@ def _content_runtime_files(source: Path) -> Iterable[tuple[Path, Path]]:
 def _content_preview_path(source: Path) -> Path | None:
     """Resolve a preview image while staying inside a managed source."""
 
-    if not source.is_dir() or source.is_symlink():
+    if not source.is_dir() or is_link(source):
         return None
     candidates: list[Path] = []
     try:
         for current, dirs, files in os.walk(source, topdown=True, followlinks=False):
             current_path = Path(current)
-            dirs[:] = sorted(name for name in dirs if not (current_path / name).is_symlink() and not name.startswith("."))
+            dirs[:] = sorted(name for name in dirs if not is_link(current_path / name) and not name.startswith("."))
             for file_name in sorted(files):
                 file_path = current_path / file_name
-                if file_path.is_symlink():
+                if is_link(file_path):
                     continue
                 if file_name.casefold() in CONTENT_PREVIEW_FILENAMES:
                     candidates.append(file_path)
@@ -756,7 +760,7 @@ def _content_items(source: Path) -> list[dict[str, Any]]:
         return items
     runtime_files = list(_content_runtime_files(source))
     for entry in entries:
-        if entry.is_symlink() or entry.name.casefold() in EXCLUDED_FILENAMES:
+        if is_link(entry) or entry.name.casefold() in EXCLUDED_FILENAMES:
             continue
         if entry.is_dir():
             matching = [
@@ -782,7 +786,7 @@ def _content_variant_metadata(source: Path, *, strict: bool = False) -> dict[str
     """
 
     metadata_file = source / CONTENT_VARIANT_METADATA_FILENAME
-    if metadata_file.is_symlink():
+    if is_link(metadata_file):
         message = f"{CONTENT_VARIANT_METADATA_FILENAME} 不能是符号链接"
         if strict:
             raise SkinManagerError(message)
@@ -921,7 +925,7 @@ def scan_content_library(content_library: Path | str, selections: Mapping[str, A
                 path
                 for path in root.iterdir()
                 if path.is_dir()
-                and not path.is_symlink()
+                and not is_link(path)
                 and path.name not in CONTENT_LIBRARY_INTERNAL_DIR_NAMES
                 and not path.name.startswith(".")
                 # A restored/previously migrated official DLC copy may still
@@ -989,7 +993,7 @@ def migrate_dlc_content(
     layout = detect_layout(root)
     dlc_root = layout.dlc_root
     content_root = layout.content_library_root
-    if content_root.is_symlink():
+    if is_link(content_root):
         raise SkinManagerError("content_library 不能是符号链接，已拒绝自动迁移")
     if content_root.exists() and not content_root.is_dir():
         raise SkinManagerError("content_library 已存在但不是目录，已拒绝自动迁移")
@@ -1004,7 +1008,7 @@ def migrate_dlc_content(
     content_root.mkdir(parents=True, exist_ok=True)
     migrated: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
-    if dlc_root.is_dir() and not dlc_root.is_symlink():
+    if dlc_root.is_dir() and not is_link(dlc_root):
         configured_base_mods = config.get("base_mods") if "base_mods" in config else None
         base_ids = normalise_base_mod_ids(configured_base_mods)
         try:
@@ -1013,7 +1017,7 @@ def migrate_dlc_content(
             candidates = []
             skipped.append({"path": str(dlc_root), "reason": str(exc)})
         for source in candidates:
-            if source.is_symlink() or source.name.startswith(".") or _is_official_dlc_dir(source, base_ids):
+            if is_link(source) or source.name.startswith(".") or _is_official_dlc_dir(source, base_ids):
                 continue
             try:
                 _assert_no_symlinks(source)
@@ -1224,12 +1228,12 @@ def _skin_has_runtime_files(skin_dir: Path) -> bool:
 def _direct_skin_dirs(hero_dir: Path) -> list[Path]:
     """Find complete ``<hero>_[A-Z]`` directories below a hero root."""
 
-    if not hero_dir.is_dir() or hero_dir.is_symlink():
+    if not hero_dir.is_dir() or is_link(hero_dir):
         return []
     result: list[Path] = []
     try:
         children = sorted(
-            (path for path in hero_dir.iterdir() if path.is_dir() and not path.is_symlink()),
+            (path for path in hero_dir.iterdir() if path.is_dir() and not is_link(path)),
             key=lambda path: path.name,
         )
     except OSError:
@@ -1250,7 +1254,7 @@ def _assert_no_symlinks(root: Path) -> None:
     so imports use the stricter policy of rejecting all symlinks.
     """
 
-    if root.is_symlink():
+    if is_link(root):
         raise SkinManagerError(f"导入路径不能是符号链接: {root}")
     if not root.is_dir():
         raise SkinManagerError(f"导入路径不是目录: {root}")
@@ -1258,7 +1262,7 @@ def _assert_no_symlinks(root: Path) -> None:
         current_path = Path(current)
         for name in list(dirs) + list(files):
             candidate = current_path / name
-            if candidate.is_symlink():
+            if is_link(candidate):
                 raise SkinManagerError(f"导入内容包含符号链接，已拒绝: {candidate}")
 
 
@@ -1267,7 +1271,7 @@ def _import_project_title(project_file: Path | None, fallback: str) -> tuple[str
 
     if project_file is None or not project_file.is_file():
         return fallback, "english", True
-    if project_file.is_symlink():
+    if is_link(project_file):
         raise SkinManagerError(f"project.xml 不能是符号链接: {project_file}")
     metadata = read_project_metadata(project_file)
     return metadata.get("title") or fallback, metadata.get("language") or "english", False
@@ -1312,7 +1316,7 @@ def _copy_import_tree(
 ) -> int:
     """Copy a validated source tree while filtering Mod admin files."""
 
-    if not source.is_dir() or source.is_symlink():
+    if not source.is_dir() or is_link(source):
         raise SkinManagerError(f"导入目录不存在或不可用: {source}")
     exclude = exclude_skin_dirs or set()
     copied = 0
@@ -1341,7 +1345,7 @@ def _copy_import_tree(
             relative = source_file.relative_to(source)
             if _skip_reason(relative, skip_shared_art=False, skip_admin=skip_admin) is not None:
                 continue
-            if source_file.is_symlink():
+            if is_link(source_file):
                 raise SkinManagerError(f"导入内容包含符号链接，已拒绝: {source_file}")
             target_file = destination / relative
             target_file.parent.mkdir(parents=True, exist_ok=True)
@@ -1361,7 +1365,7 @@ def _library_destination(library_root: Path, requested_name: str) -> Path:
     name = "".join(char for char in name if ord(char) >= 32).strip() or "imported-skin"
     candidate = library_root / name
     index = 2
-    while candidate.exists() or candidate.is_symlink():
+    while candidate.exists() or is_link(candidate):
         candidate = library_root / f"{name} ({index})"
         index += 1
     return candidate
@@ -1387,7 +1391,7 @@ def import_skin_source(selected_path: Path | str, game_root: Path | str) -> dict
     selected = Path(selected_path).expanduser()
     if not selected.is_absolute():
         selected = (Path.cwd() / selected).absolute()
-    if selected.is_symlink():
+    if is_link(selected):
         raise SkinManagerError(f"导入路径不能是符号链接: {selected}")
     selected = selected.resolve()
     if not selected.is_dir():
@@ -1411,13 +1415,13 @@ def import_skin_source(selected_path: Path | str, game_root: Path | str) -> dict
     skin_dirs: list[tuple[str, Path]]
     source_mod: Path | None = None
     source_project: Path | None = None
-    if (selected / "heroes").is_dir() and not (selected / "heroes").is_symlink():
+    if (selected / "heroes").is_dir() and not is_link(selected / "heroes"):
         mode = "mod"
         source_mod = selected
         source_project = selected / "project.xml"
         try:
             hero_dirs = sorted(
-                (path for path in (selected / "heroes").iterdir() if path.is_dir() and not path.is_symlink()),
+                (path for path in (selected / "heroes").iterdir() if path.is_dir() and not is_link(path)),
                 key=lambda path: path.name.lower(),
             )
         except OSError as exc:
@@ -1576,14 +1580,14 @@ def detect_import_kind(selected_path: Path | str) -> str:
     selected = Path(selected_path).expanduser()
     if not selected.is_absolute():
         selected = (Path.cwd() / selected).absolute()
-    if selected.is_symlink():
+    if is_link(selected):
         raise SkinManagerError(f"导入路径不能是符号链接: {selected}")
     selected = selected.resolve()
     if not selected.is_dir():
         raise SkinManagerError(f"导入路径不是目录: {selected}")
 
     heroes_root = selected / "heroes"
-    if heroes_root.is_dir() and not heroes_root.is_symlink():
+    if heroes_root.is_dir() and not is_link(heroes_root):
         try:
             if any(_direct_skin_dirs(hero) for hero in heroes_root.iterdir() if hero.is_dir()):
                 return "hero_skin"
@@ -1613,7 +1617,7 @@ def import_content_source(
     selected = Path(selected_path).expanduser()
     if not selected.is_absolute():
         selected = (Path.cwd() / selected).absolute()
-    if selected.is_symlink():
+    if is_link(selected):
         raise SkinManagerError(f"导入路径不能是符号链接: {selected}")
     selected = selected.resolve()
     if not selected.is_dir():
@@ -1621,7 +1625,7 @@ def import_content_source(
     _assert_no_symlinks(selected)
 
     content_root = layout.content_library_root
-    if content_root.is_symlink():
+    if is_link(content_root):
         raise SkinManagerError("content_library 不能是符号链接，已拒绝导入")
     if content_root.exists() and not content_root.is_dir():
         raise SkinManagerError("content_library 已存在但不是目录，已拒绝导入")
@@ -1684,7 +1688,7 @@ def import_content_source(
             # build/runtime scans continue to exclude it through
             # ``_skip_reason``.
             metadata_file = selected / CONTENT_VARIANT_METADATA_FILENAME
-            if metadata_file.is_file() and not metadata_file.is_symlink():
+            if metadata_file.is_file() and not is_link(metadata_file):
                 shutil.copy2(metadata_file, temporary / CONTENT_VARIANT_METADATA_FILENAME)
             os.replace(temporary, destination)
             temporary = None
@@ -1893,7 +1897,7 @@ def remove_imported_skin(source_id: str, game_root: Path | str) -> dict[str, Any
     root = _resolved(game_root)
     layout = detect_layout(root)
     library_root = layout.library_root
-    if library_root.is_symlink():
+    if is_link(library_root):
         raise SkinManagerError(f"管理库不能是符号链接，已拒绝移除: {library_root}")
     library_root = library_root.resolve()
 
@@ -1927,7 +1931,7 @@ def remove_imported_skin(source_id: str, game_root: Path | str) -> dict[str, Any
     # Check the lexical direct-parent relationship before resolving the
     # candidate itself.  This prevents a catalog entry from pointing through
     # a symlink or ``..`` to a Mod/Workshop/generated directory.
-    if candidate.is_symlink():
+    if is_link(candidate):
         raise SkinManagerError("来源目录不能是符号链接，已拒绝移除")
     if candidate.parent.resolve() != library_root:
         raise SkinManagerError("来源不是 library 的直接受管理子目录，已拒绝移除")
@@ -1947,13 +1951,13 @@ def remove_imported_skin(source_id: str, game_root: Path | str) -> dict[str, Any
     _assert_no_symlinks(candidate)
 
     trash_root = library_root / ".trash"
-    if trash_root.is_symlink():
+    if is_link(trash_root):
         raise SkinManagerError(f"library/.trash 不能是符号链接，已拒绝移除: {trash_root}")
     if trash_root.exists() and not trash_root.is_dir():
         raise SkinManagerError(f"library/.trash 不是目录，已拒绝移除: {trash_root}")
     trash_root.mkdir(parents=True, exist_ok=True)
     staging = trash_root / f"{candidate.name}-{uuid.uuid4().hex}.removed"
-    if staging.exists() or staging.is_symlink():
+    if staging.exists() or is_link(staging):
         raise SkinManagerError("无法创建唯一的移除暂存路径")
 
     catalog_snapshot = catalog_path.read_bytes()
@@ -1972,7 +1976,7 @@ def remove_imported_skin(source_id: str, game_root: Path | str) -> dict[str, Any
         rollback_errors: list[Exception] = []
         if moved:
             try:
-                if candidate.exists() or candidate.is_symlink():
+                if candidate.exists() or is_link(candidate):
                     raise SkinManagerError(f"回滚目标已被占用: {candidate}")
                 os.replace(staging, candidate)
             except Exception as exc:  # pragma: no cover - only on external races
@@ -1983,7 +1987,7 @@ def remove_imported_skin(source_id: str, game_root: Path | str) -> dict[str, Any
             rollback_errors.append(exc)
         if config_snapshot is None:
             try:
-                if config_path.exists() or config_path.is_symlink():
+                if config_path.exists() or is_link(config_path):
                     config_path.unlink()
             except Exception as exc:  # pragma: no cover - filesystem failure
                 rollback_errors.append(exc)
@@ -2022,7 +2026,7 @@ def _validate_imported_library_source(
     root = _resolved(game_root)
     layout = detect_layout(root)
     library_root = layout.library_root
-    if library_root.is_symlink():
+    if is_link(library_root):
         raise SkinManagerError(f"管理库不能是符号链接，已拒绝操作: {library_root}")
     library_root = library_root.resolve()
     catalog_path = default_catalog_path(root)
@@ -2045,7 +2049,7 @@ def _validate_imported_library_source(
     candidate = Path(raw_path).expanduser()
     if not candidate.is_absolute():
         raise SkinManagerError("来源路径必须是绝对路径，已拒绝操作")
-    if candidate.is_symlink():
+    if is_link(candidate):
         raise SkinManagerError("来源目录不能是符号链接，已拒绝操作")
     if candidate.parent.resolve() != library_root:
         raise SkinManagerError("来源不是 library 的直接受管理子目录，已拒绝操作")
@@ -2094,7 +2098,7 @@ def rename_imported_skin(source_id: str, name: str, game_root: Path | str) -> di
 
     layout, catalog_path, source, candidate = _validate_imported_library_source(source_id, game_root)
     project_file = candidate / "project.xml"
-    if project_file.is_symlink() or not project_file.is_file():
+    if is_link(project_file) or not project_file.is_file():
         raise SkinManagerError("受管理来源缺少可修改的 project.xml")
     old_bytes = project_file.read_bytes()
     old_name = str(source.get("name", candidate.name))
@@ -2181,10 +2185,10 @@ def _validate_content_source(
     if not candidate.is_absolute():
         raise SkinManagerError("内容来源路径必须是绝对路径，已拒绝操作")
     raw_content_root = layout.content_library_root
-    if raw_content_root.is_symlink():
+    if is_link(raw_content_root):
         raise SkinManagerError("content_library 不能是符号链接，已拒绝操作")
     content_root = raw_content_root.resolve()
-    if candidate.is_symlink():
+    if is_link(candidate):
         raise SkinManagerError("内容来源目录不能是符号链接，已拒绝操作")
     if candidate.parent.resolve() != content_root:
         raise SkinManagerError("内容来源不是 content_library 的直接受管理子目录，已拒绝操作")
@@ -2204,10 +2208,10 @@ def _validate_content_source(
 def _copy_direct_dlc_tree(source: Path, target: Path) -> int:
     """Merge one validated ``monsters`` tree into an official DLC target."""
 
-    if source.is_symlink() or not source.is_dir():
+    if is_link(source) or not source.is_dir():
         raise SkinManagerError("direct DLC 来源必须包含可用的目录")
     _assert_no_symlinks(source)
-    if target.is_symlink():
+    if is_link(target):
         raise SkinManagerError("direct DLC 目标目录不能是符号链接")
     if target.exists() and not target.is_dir():
         raise SkinManagerError("direct DLC 目标路径不是目录")
@@ -2221,12 +2225,12 @@ def _copy_direct_dlc_tree(source: Path, target: Path) -> int:
         dirs[:] = sorted(dirs)
         for name in dirs:
             directory = current_path / name
-            if directory.is_symlink():
+            if is_link(directory):
                 raise SkinManagerError(f"direct DLC 来源包含符号链接: {directory}")
             (target / relative / name).mkdir(parents=True, exist_ok=True)
         for name in sorted(files):
             source_file = current_path / name
-            if source_file.is_symlink():
+            if is_link(source_file):
                 raise SkinManagerError(f"direct DLC 来源包含符号链接: {source_file}")
             destination_file = target / relative / name
             destination_file.parent.mkdir(parents=True, exist_ok=True)
@@ -2243,13 +2247,13 @@ def _direct_hero_target(layout: Layout, hero: str) -> Path:
     if not target_relative:
         raise SkinManagerError(f"英雄 {hero} 没有允许的官方 DLC 直装目标")
     dlc_root = layout.dlc_root
-    if dlc_root.is_symlink() or not dlc_root.is_dir():
+    if is_link(dlc_root) or not dlc_root.is_dir():
         raise SkinManagerError(f"Steam DLC 目录不可用，已拒绝 {hero_key} 直装")
     target = dlc_root / Path(target_relative)
     cursor = dlc_root
     for part in Path(target_relative).parts:
         cursor = cursor / part
-        if cursor.is_symlink():
+        if is_link(cursor):
             raise SkinManagerError(f"{hero_key} 官方 DLC 目标路径包含符号链接，已拒绝写入")
     if not _path_is_within(target, dlc_root):
         raise SkinManagerError(f"{hero_key} 官方 DLC 目标越出 Steam DLC 目录")
@@ -2263,17 +2267,17 @@ def _official_default_dlc_root(game_root: Path) -> Path | None:
     backups = manager / "backups"
     baseline = backups / OFFICIAL_DLC_BASELINE_ROOT
     for directory in (manager, backups, baseline):
-        if directory.is_symlink():
+        if is_link(directory):
             raise SkinManagerError("官方默认 DLC 的路径包含符号链接，请检查备份目录")
         if directory.exists() and not directory.is_dir():
             raise SkinManagerError("官方默认 DLC 的路径需要是目录")
     if not baseline.exists():
         return None
     metadata = baseline / "baseline.json"
-    if metadata.is_symlink() or not metadata.is_file():
+    if is_link(metadata) or not metadata.is_file():
         raise SkinManagerError("官方默认 DLC 缺少有效的来源记录，请重新导入完整默认文件")
     dlc = baseline / "dlc"
-    if dlc.is_symlink() or not dlc.is_dir():
+    if is_link(dlc) or not dlc.is_dir():
         raise SkinManagerError("官方默认 DLC 文件夹缺失，请重新导入完整默认文件")
     return baseline
 
@@ -2289,7 +2293,7 @@ def _official_default_dlc_backup(game_root: Path, target_relative: str) -> Path 
     backup = baseline / "dlc"
     for part in Path(target_relative).parts:
         backup = backup / part
-        if backup.is_symlink():
+        if is_link(backup):
             raise SkinManagerError("官方默认 DLC 恢复路径包含符号链接")
     if not backup.is_dir():
         raise SkinManagerError(f"官方默认 DLC 缺少恢复文件，请补齐 {target_relative}")
@@ -2301,7 +2305,7 @@ def _direct_content_backup_root(game_root: Path, *, create: bool = True) -> Path
     """Return the protected root for stable CC/COM monster snapshots."""
 
     backup_root = game_root / "skin_manager" / "backups" / DIRECT_DLC_CONTENT_BACKUP_ROOT
-    if backup_root.is_symlink():
+    if is_link(backup_root):
         raise SkinManagerError("CC/COM 怪物备份目录不能是符号链接，已拒绝官方 DLC 直装")
     if backup_root.exists() and not backup_root.is_dir():
         raise SkinManagerError("CC/COM 怪物备份路径不是目录，已拒绝官方 DLC 直装")
@@ -2325,14 +2329,14 @@ def _direct_content_original_backup(
     cursor = backup_root
     for part in Path(target_relative).parts:
         cursor = cursor / part
-        if cursor.is_symlink():
+        if is_link(cursor):
             raise SkinManagerError("CC/COM 怪物原版备份路径包含符号链接，已拒绝操作")
     if not _path_is_within(backup, backup_root):
         raise SkinManagerError("CC/COM 怪物原版备份越出备份目录")
     if backup.exists() and not backup.is_dir():
         raise SkinManagerError("CC/COM 怪物原版备份不是目录")
     if require_exists:
-        if not backup.is_dir() or backup.is_symlink():
+        if not backup.is_dir() or is_link(backup):
             raise SkinManagerError(
                 "缺少 CC/COM 怪物固定原版备份，请先准备 "
                 f"{DIRECT_DLC_CONTENT_BACKUP_ROOT}/{target_relative}"
@@ -2347,17 +2351,17 @@ def _direct_content_target(layout: Layout, target_relative: str) -> Path:
     if target_relative not in DIRECT_DLC_TARGETS:
         raise SkinManagerError("该内容包没有受允许的 direct DLC 目标")
     dlc_root = layout.dlc_root
-    if dlc_root.is_symlink() or not dlc_root.is_dir():
+    if is_link(dlc_root) or not dlc_root.is_dir():
         raise SkinManagerError("Steam DLC 目录不可用，已拒绝 direct DLC 写入")
     target = dlc_root / Path(target_relative)
     cursor = dlc_root
     for part in Path(target_relative).parts:
         cursor = cursor / part
-        if cursor.is_symlink():
+        if is_link(cursor):
             raise SkinManagerError("direct DLC 目标路径包含符号链接，已拒绝写入")
     if not _path_is_within(target, dlc_root):
         raise SkinManagerError("direct DLC 目标越出 Steam DLC 目录")
-    if target.is_symlink():
+    if is_link(target):
         raise SkinManagerError("direct DLC 目标目录不能是符号链接")
     if target.exists() and not target.is_dir():
         raise SkinManagerError("direct DLC 目标路径不是目录")
@@ -2372,7 +2376,7 @@ def _flagellant_direct_target(layout: Layout) -> Path:
 
 def _direct_hero_backup_root(game_root: Path) -> Path:
     backup_root = game_root / "skin_manager" / "backups" / "dlc"
-    if backup_root.is_symlink():
+    if is_link(backup_root):
         raise SkinManagerError("DLC 备份目录不能是符号链接，已拒绝官方英雄直装")
     if backup_root.exists() and not backup_root.is_dir():
         raise SkinManagerError("DLC 备份路径不是目录，已拒绝官方英雄直装")
@@ -2388,7 +2392,7 @@ def _direct_hero_original_backup(game_root: Path, hero: str) -> Path:
     if official is not None:
         return official
     backup = _direct_hero_backup_root(game_root) / f"{hero_key}_original"
-    if backup.is_symlink():
+    if is_link(backup):
         raise SkinManagerError(f"{hero_key} 原版备份不能是符号链接")
     if backup.exists() and not backup.is_dir():
         raise SkinManagerError(f"{hero_key} 原版备份不是目录")
@@ -2419,7 +2423,7 @@ def _validate_direct_hero_pack_source(pack: Mapping[str, Any], layout: Layout, h
     source_hero_path = Path(source_hero_raw).expanduser()
     if not source_mod_path.is_absolute() or not source_hero_path.is_absolute():
         raise SkinManagerError("官方英雄骨骼包来源路径必须是绝对路径")
-    if source_mod_path.is_symlink() or source_hero_path.is_symlink():
+    if is_link(source_mod_path) or is_link(source_hero_path):
         raise SkinManagerError("官方英雄骨骼包来源不能是符号链接")
     source_mod = source_mod_path.resolve()
     source_hero = source_hero_path.resolve()
@@ -2440,24 +2444,24 @@ def _validate_flagellant_pack_source(pack: Mapping[str, Any], layout: Layout) ->
 
 
 def _copy_directory_snapshot(source: Path, destination: Path) -> None:
-    if source.is_symlink():
+    if is_link(source):
         raise SkinManagerError(f"备份来源不能是符号链接: {source}")
     if not source.is_dir():
         raise SkinManagerError(f"备份来源不是目录: {source}")
     _assert_no_symlinks(source)
-    if destination.exists() or destination.is_symlink():
+    if destination.exists() or is_link(destination):
         raise SkinManagerError(f"备份目标已存在: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
     try:
         shutil.copytree(source, destination, symlinks=False)
     except Exception:
-        if destination.is_dir() and not destination.is_symlink():
+        if destination.is_dir() and not is_link(destination):
             shutil.rmtree(destination)
         raise
 
 
 def _restore_directory_snapshot(snapshot: Path | None, target: Path, *, target_should_exist: bool) -> None:
-    if target.is_symlink():
+    if is_link(target):
         raise SkinManagerError(f"恢复目标不能是符号链接: {target}")
     if target.exists() and not target.is_dir():
         raise SkinManagerError(f"恢复目标不是目录: {target}")
@@ -2484,7 +2488,7 @@ def _cleanup_direct_dlc_rollback(result: Mapping[str, Any] | None) -> None:
     if not raw:
         return
     path = Path(raw)
-    if path.is_symlink():
+    if is_link(path):
         return
     if path.is_dir():
         shutil.rmtree(path, ignore_errors=True)
@@ -2498,7 +2502,7 @@ def _rollback_direct_dlc_content_change(result: Mapping[str, Any], layout: Layou
     rollback_snapshot = snapshot_root / "target" if snapshot_root is not None else None
     target_relative = str(result.get("direct_dlc_target", "") or "").strip()
     target = _direct_content_target(layout, target_relative)
-    if rollback_snapshot is not None and (not rollback_snapshot.is_dir() or rollback_snapshot.is_symlink()):
+    if rollback_snapshot is not None and (not rollback_snapshot.is_dir() or is_link(rollback_snapshot)):
         raise SkinManagerError("CC/COM 怪物直装回滚备份不存在")
     _restore_directory_snapshot(
         rollback_snapshot,
@@ -2523,7 +2527,7 @@ def apply_direct_flagellant_pack(pack: Mapping[str, Any], game_root: Path | str)
     layout = detect_layout(root)
     source_hero = _validate_flagellant_pack_source(pack, layout)
     target = _flagellant_direct_target(layout)
-    if target.is_symlink():
+    if is_link(target):
         raise SkinManagerError("苦修者官方 DLC 目标不能是符号链接")
     if target.exists() and not target.is_dir():
         raise SkinManagerError("苦修者官方 DLC 目标不是目录")
@@ -2590,10 +2594,10 @@ def restore_direct_flagellant_original(game_root: Path | str) -> dict[str, Any]:
     layout = detect_layout(root)
     target = _flagellant_direct_target(layout)
     original_backup = _flagellant_original_backup(root)
-    if not original_backup.is_dir() or original_backup.is_symlink():
+    if not original_backup.is_dir() or is_link(original_backup):
         raise SkinManagerError("没有可恢复的苦修者官方 DLC 原版备份，请先激活一次苦修者骨骼包")
     if target.exists():
-        if target.is_symlink() or not target.is_dir():
+        if is_link(target) or not target.is_dir():
             raise SkinManagerError("苦修者官方 DLC 目标不可恢复")
         _assert_no_symlinks(target)
     rollback_root = Path(tempfile.mkdtemp(prefix=".flagellant-restore-", dir=_flagellant_backup_root(root)))
@@ -2627,7 +2631,7 @@ def restore_direct_flagellant_original(game_root: Path | str) -> dict[str, Any]:
 def _rollback_direct_hero_change(result: Mapping[str, Any], layout: Layout, hero: str) -> None:
     raw = str(result.get("rollback_path", "") or "").strip()
     snapshot = Path(raw) / "target" if raw and result.get("target_existed") else None
-    if snapshot is not None and (not snapshot.is_dir() or snapshot.is_symlink()):
+    if snapshot is not None and (not snapshot.is_dir() or is_link(snapshot)):
         raise SkinManagerError(f"{hero} 直装回滚备份不存在")
     target = _direct_hero_target(layout, hero)
     _restore_directory_snapshot(snapshot, target, target_should_exist=bool(result.get("target_existed", False)))
@@ -2641,7 +2645,7 @@ def apply_direct_hero_pack(pack: Mapping[str, Any], game_root: Path | str, hero:
     layout = detect_layout(root)
     source_hero = _validate_direct_hero_pack_source(pack, layout, hero_key)
     target = _direct_hero_target(layout, hero_key)
-    if target.is_symlink():
+    if is_link(target):
         raise SkinManagerError(f"{hero_key} 官方 DLC 目标不能是符号链接")
     if target.exists() and not target.is_dir():
         raise SkinManagerError(f"{hero_key} 官方 DLC 目标不是目录")
@@ -2709,10 +2713,10 @@ def restore_direct_hero_original(game_root: Path | str, hero: str) -> dict[str, 
     layout = detect_layout(root)
     target = _direct_hero_target(layout, hero_key)
     original_backup = _direct_hero_original_backup(root, hero_key)
-    if not original_backup.is_dir() or original_backup.is_symlink():
+    if not original_backup.is_dir() or is_link(original_backup):
         raise SkinManagerError(f"没有可恢复的{hero_key}官方 DLC 原版备份，请先激活一次{hero_key}骨骼包")
     if target.exists():
-        if target.is_symlink() or not target.is_dir():
+        if is_link(target) or not target.is_dir():
             raise SkinManagerError(f"{hero_key}官方 DLC 目标不可恢复")
         _assert_no_symlinks(target)
     rollback_root = Path(tempfile.mkdtemp(prefix=f".{hero_key}-restore-", dir=_direct_hero_backup_root(root)))
@@ -2758,7 +2762,7 @@ def apply_direct_dlc_content(source_id: str, game_root: Path | str) -> dict[str,
     metadata = _content_variant_metadata(candidate, strict=True)
     target_relative = metadata.get("direct_dlc_target", "")
     monsters = candidate / "monsters"
-    if monsters.is_symlink() or not monsters.is_dir():
+    if is_link(monsters) or not monsters.is_dir():
         raise SkinManagerError("direct DLC 内容包必须在受管理目录下包含 monsters 文件夹")
     _assert_no_symlinks(monsters)
     target = _direct_content_target(layout, target_relative)
@@ -2873,7 +2877,7 @@ def rename_content_source(source_id: str, name: str, game_root: Path | str) -> d
         raise SkinManagerError("名称不能包含控制字符")
     layout, catalog_path, source, _config, candidate = _validate_content_source(source_id, game_root)
     project_file = candidate / "project.xml"
-    if project_file.is_symlink():
+    if is_link(project_file):
         raise SkinManagerError("内容来源 project.xml 不能是符号链接")
     old_name = str(source.get("name", candidate.name))
     if old_name == requested_name and project_file.is_file():
@@ -2919,13 +2923,13 @@ def remove_content_source(source_id: str, game_root: Path | str) -> dict[str, An
 
     layout, catalog_path, source, config, candidate = _validate_content_source(source_id, game_root)
     trash_root = layout.content_library_root.resolve() / ".trash"
-    if trash_root.is_symlink():
+    if is_link(trash_root):
         raise SkinManagerError("content_library/.trash 不能是符号链接，已拒绝移除")
     if trash_root.exists() and not trash_root.is_dir():
         raise SkinManagerError("content_library/.trash 不是目录，已拒绝移除")
     trash_root.mkdir(parents=True, exist_ok=True)
     staging = trash_root / f"{candidate.name}-{uuid.uuid4().hex}.removed"
-    if staging.exists() or staging.is_symlink():
+    if staging.exists() or is_link(staging):
         raise SkinManagerError("无法创建唯一的内容移除暂存路径")
     catalog_snapshot = catalog_path.read_bytes()
     config_path = default_config_path(game_root)
@@ -2942,7 +2946,7 @@ def remove_content_source(source_id: str, game_root: Path | str) -> dict[str, An
         rollback_errors: list[Exception] = []
         if moved:
             try:
-                if candidate.exists() or candidate.is_symlink():
+                if candidate.exists() or is_link(candidate):
                     raise SkinManagerError(f"回滚目标已被占用: {candidate}")
                 os.replace(staging, candidate)
             except Exception as exc:  # pragma: no cover - only on external races
@@ -2953,7 +2957,7 @@ def remove_content_source(source_id: str, game_root: Path | str) -> dict[str, An
             rollback_errors.append(exc)
         if config_snapshot is None:
             try:
-                if config_path.exists() or config_path.is_symlink():
+                if config_path.exists() or is_link(config_path):
                     config_path.unlink()
             except Exception as exc:  # pragma: no cover - filesystem failure
                 rollback_errors.append(exc)
@@ -3026,6 +3030,7 @@ def scan_catalog(
                     path
                     for path in root.iterdir()
                     if path.is_dir()
+                    and not (kind == "mods" and path.name.casefold() == "skin_manager_generated")
                     and not (kind == "library" and path.name in LIBRARY_INTERNAL_DIR_NAMES)
                 ),
                 key=lambda p: p.name.lower(),
@@ -3383,7 +3388,7 @@ def _copy_tree_filtered(
                 continue
             destination_file = destination / relative
             destination_file.parent.mkdir(parents=True, exist_ok=True)
-            if source_file.is_symlink():
+            if is_link(source_file):
                 # Do not allow a skin symlink to escape the source mod.
                 resolved_target = source_file.resolve()
                 try:
@@ -3456,7 +3461,7 @@ def _write_preview_icon(path: Path) -> None:
 def _replace_directory_atomically(temporary: Path, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     backup: Path | None = None
-    if target.exists() or target.is_symlink():
+    if target.exists() or is_link(target):
         backup = target.parent / f".{target.name}.old-{uuid.uuid4().hex}"
         os.replace(target, backup)
     try:
@@ -3466,7 +3471,7 @@ def _replace_directory_atomically(temporary: Path, target: Path) -> None:
             os.replace(backup, target)
         raise
     if backup is not None:
-        if backup.is_dir() and not backup.is_symlink():
+        if backup.is_dir() and not is_link(backup):
             shutil.rmtree(backup)
         else:
             backup.unlink(missing_ok=True)
@@ -3572,7 +3577,7 @@ def _iter_base_mod_files(
 ) -> Iterable[tuple[Path, str]]:
     """Yield every safe runtime file in one baseline Mod, stream-friendly."""
 
-    if not source_mod.is_dir() or source_mod.is_symlink():
+    if not source_mod.is_dir() or is_link(source_mod):
         raise SkinManagerError(f"基础 Mod 目录不存在或不可用: {source_mod}")
     _assert_no_symlinks(source_mod)
     for current, dirs, files in os.walk(source_mod, topdown=True, followlinks=False):
@@ -3597,7 +3602,7 @@ def _iter_base_mod_files(
                     }
                 )
                 continue
-            if source_file.is_symlink():
+            if is_link(source_file):
                 # _assert_no_symlinks above normally catches this.  Keep the
                 # local guard in case a source changes during os.walk.
                 raise SkinManagerError(f"基础 Mod 内容包含符号链接，已拒绝: {source_file}")
@@ -3644,7 +3649,7 @@ def _copy_base_mods(
         record = source_by_id.get(base_id, {"id": base_id, "path": "", "found": False})
         source_path_text = str(record.get("path", "") or "").strip()
         source_path = _resolved(source_path_text) if source_path_text else None
-        if source_path is None or not source_path.is_dir() or source_path.is_symlink():
+        if source_path is None or not source_path.is_dir() or is_link(source_path):
             missing_record = {
                 "id": base_id,
                 "path": source_path_text,
@@ -3839,7 +3844,7 @@ def _copy_external_runtime(
             if not include_mod_heroes and is_mod_hero_path(relative):
                 continue
             destination_file = temporary / relative
-            if source_file.is_symlink():
+            if is_link(source_file):
                 resolved_target = source_file.resolve()
                 try:
                     resolved_target.relative_to(source_mod.resolve())
@@ -3963,10 +3968,10 @@ def _content_source_path_for_build(source: Mapping[str, Any], catalog: Mapping[s
         raw_content_root = _resolved(game_root) / "skin_manager" / "content_library"
     else:
         raw_content_root = candidate.parent
-    if raw_content_root.is_symlink():
+    if is_link(raw_content_root):
         raise SkinManagerError("content_library 不能是符号链接，已拒绝构建")
     content_root = raw_content_root.resolve()
-    if candidate.is_symlink() or candidate.parent.resolve() != content_root.resolve():
+    if is_link(candidate) or candidate.parent.resolve() != content_root.resolve():
         raise SkinManagerError(f"内容来源 {source.get('id', '')} 不在受管理 content_library 直接子目录中")
     if candidate.name.startswith(".") or candidate.name in CONTENT_LIBRARY_INTERNAL_DIR_NAMES:
         raise SkinManagerError(f"不能构建 content_library 内部目录: {candidate.name}")

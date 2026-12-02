@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from . import skin_manager as core
-from .file_ops import regular_build_copies
+from .file_ops import is_link, regular_build_copies
 
 
 def _same_bytes(left: Path, right: Path) -> bool:
@@ -45,7 +45,7 @@ def _tree_state(root: Path) -> dict[str, tuple[Path, os.stat_result]]:
         root_stat = root.lstat()
     except FileNotFoundError:
         return {}
-    if stat_module.S_ISLNK(root_stat.st_mode):
+    if is_link(root):
         raise core.SkinManagerError(f"操作目录包含符号链接，请检查 {root}")
     if not stat_module.S_ISDIR(root_stat.st_mode):
         raise core.SkinManagerError(f"操作目标需要是文件夹，请检查 {root}")
@@ -59,7 +59,7 @@ def _tree_state(root: Path) -> dict[str, tuple[Path, os.stat_result]]:
                 relative = prefix + entry.name
                 path = directory / entry.name
                 # Reject symlinks even when named like ignored Finder metadata.
-                if stat_module.S_ISLNK(status.st_mode):
+                if stat_module.S_ISLNK(status.st_mode) or (os.name == "nt" and os.path.isjunction(path)):
                     raise core.SkinManagerError(f"操作目录包含符号链接，请检查 {path}")
                 if stat_module.S_ISDIR(status.st_mode):
                     pending.append((path, relative + "/"))
@@ -130,7 +130,10 @@ class _TreeChanged(core.SkinManagerError):
 def _input_stamp(root: Path) -> str:
     digest = hashlib.sha256()
     for path in (core.default_config_path(root), core.default_catalog_path(root)):
-        digest.update(path.read_bytes())
+        if path == core.default_config_path(root) and not path.exists():
+            digest.update(b"<no config>")
+        else:
+            digest.update(path.read_bytes())
     baseline = core._official_default_dlc_root(root)
     if baseline is not None:
         digest.update((baseline / "baseline.json").read_bytes())
@@ -140,7 +143,7 @@ def _input_stamp(root: Path) -> str:
 def _operations_root(root: Path) -> Path:
     manager = root / "skin_manager"
     operations = manager / "operations"
-    if manager.is_symlink() or operations.is_symlink():
+    if is_link(manager) or is_link(operations):
         raise core.SkinManagerError("管理器或操作记录目录包含符号链接，请检查目录")
     operations.mkdir(parents=True, exist_ok=True)
     return operations
@@ -153,7 +156,7 @@ def _targets(layout: core.Layout) -> dict[str, Path]:
     output_root = layout.dlc_root if steam_dlc.is_dir() else layout.mods_root
     targets["generated"] = output_root / "skin_manager_generated"
     for target in targets.values():
-        if target.is_symlink():
+        if is_link(target):
             raise core.SkinManagerError(f"操作目标包含符号链接，请检查 {target}")
     return targets
 
@@ -166,13 +169,13 @@ def _journal_path(root: Path, operation_id: str) -> Path:
     if not valid:
         raise core.SkinManagerError("操作记录编号无效，请重新比对")
     directory = _operations_root(root) / operation_id
-    if directory.is_symlink():
+    if is_link(directory):
         raise core.SkinManagerError("操作记录包含符号链接，请检查目录")
     for name in ("prepared", "previous", "failed"):
-        if (directory / name).is_symlink():
+        if is_link(directory / name):
             raise core.SkinManagerError("操作临时目录包含符号链接，请检查目录")
     journal = directory / "journal.json"
-    if journal.is_symlink():
+    if is_link(journal):
         raise core.SkinManagerError("操作记录包含符号链接，请检查目录")
     return journal
 
@@ -180,7 +183,7 @@ def _journal_path(root: Path, operation_id: str) -> Path:
 @contextmanager
 def _exclusive(root: Path):
     lock = _operations_root(root) / ".lock"
-    if lock.is_symlink():
+    if is_link(lock):
         raise core.SkinManagerError("操作锁文件包含符号链接")
     with lock.open("a") as handle:
         try:
@@ -397,7 +400,7 @@ def _recover(root: Path, operation_id: str) -> dict[str, Any]:
         for entry, target in reversed(entries):
             old = path.parent / "previous" / entry["prepared"]
             ready = path.parent / "prepared" / entry["prepared"]
-            if old.is_symlink() or ready.is_symlink():
+            if is_link(old) or is_link(ready):
                 raise core.SkinManagerError("临时回滚目录包含符号链接")
             if old.exists():
                 if target.exists():
@@ -431,7 +434,7 @@ def _cleanup_working_trees(directory: Path) -> list[str]:
     for name in ("prepared", "previous", "failed"):
         candidate = directory / name
         for attempt in range(3):
-            if candidate.is_symlink():
+            if is_link(candidate):
                 pending.append(name)
                 break
             if not candidate.exists():
@@ -451,7 +454,7 @@ def _cleanup_working_trees(directory: Path) -> list[str]:
                 pending.append(name)
                 break
         else:
-            if candidate.exists() or candidate.is_symlink():
+            if candidate.exists() or is_link(candidate):
                 pending.append(name)
     return pending
 
@@ -493,6 +496,8 @@ def _apply(root: Path, operation_id: str) -> dict[str, Any]:
             raise core.SkinManagerError(f"待应用文件已变化（{entry['label']}），请重新比对")
         if _tree_stamp(target) != entry["before_stamp"]:
             raise core.SkinManagerError("游戏文件已变化，请重新比对")
+        if entry["key"] == "generated" and not target.parent.exists():
+            target.parent.mkdir()
         if target.parent.stat().st_dev != path.parent.stat().st_dev:
             raise core.SkinManagerError("操作记录与游戏资源需要位于同一磁盘")
     previous = path.parent / "previous"

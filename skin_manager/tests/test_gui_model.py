@@ -103,7 +103,7 @@ class GuiModelTests(unittest.TestCase):
         summary = active_config_summary(catalog, {"custom_hero": "x:hero"}, "/tmp/generated")
         self.assertIn("Custom Hero", summary)
         self.assertIn("x:hero", summary)
-        self.assertIn("/tmp/generated", summary)
+        self.assertIn(str(Path("/tmp/generated")), summary)
 
     def test_preview_accepts_uppercase_png_and_reports_native_shape(self):
         with tempfile.TemporaryDirectory() as temp:
