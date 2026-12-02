@@ -151,6 +151,14 @@ public final class InlineClip {
         out.flush();
     }
     public static void main(String[] args) throws Exception {
+        if ("--utf8-args".equals(args[0])) {
+            String[] decoded = new String[args.length - 1];
+            for (int i = 0; i < decoded.length; i++) {
+                decoded[i] = new String(java.util.Base64.getDecoder().decode(args[i + 1]),
+                                        java.nio.charset.StandardCharsets.UTF_8);
+            }
+            args = decoded;
+        }
         if ("--check-alpha".equals(args[0])) {
             for (int i = 1; i < args.length; i++)
                 if (hasVisiblePixels(ImageIO.read(new File(args[i])))) {

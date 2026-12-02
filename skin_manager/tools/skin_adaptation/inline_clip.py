@@ -27,15 +27,15 @@ def only_transparent_textures(roots, hero, slot, actions):
                 continue
     if not pages:
         return False
-    check = subprocess.run(renderer_command() + ["--check-alpha", *map(str, sorted(pages))],
+    check = subprocess.run(renderer_command("--check-alpha", *map(str, sorted(pages))), cwd=ROOT,
                            capture_output=True, timeout=45)
     return check.returncode == 0 and check.stdout.strip() == b"transparent"
 
 
 def encode(skeleton, output, animation):
     ffmpeg = find_ffmpeg()
-    command = renderer_command() + [str(skeleton), animation]
-    with tempfile.TemporaryFile() as errors, subprocess.Popen(command, stdout=subprocess.PIPE, stderr=errors) as frames:
+    command = renderer_command(str(skeleton), animation)
+    with tempfile.TemporaryFile() as errors, subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=errors) as frames:
         try:
             video = subprocess.run(
                 [ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-f", "rawvideo",
