@@ -14,7 +14,18 @@ git -C "$repo" archive HEAD | tar -x -C "$tmp/$name"
 "$tmp/$name/skin_manager/scripts/build_desktop_window.zsh"
 "$tmp/$name/skin_manager/scripts/build_preview.zsh" "${jar:A}"
 codesign --verify --strict "$tmp/$name/skin_manager/Darkest Dungeon Skin Manager.app"
-(cd "$tmp" && COPYFILE_DISABLE=1 /usr/bin/zip -q -X -r "$name-macos.zip" "$name")
+# zipfile marks Chinese entry names as UTF-8 and preserves executable modes.
+python3 - "$tmp/$name" "$tmp/$name-macos.zip" <<'PYZIP'
+from pathlib import Path
+import sys
+from zipfile import ZIP_DEFLATED, ZipFile
+
+root = Path(sys.argv[1])
+with ZipFile(sys.argv[2], "w", compression=ZIP_DEFLATED) as archive:
+    for item in sorted(root.rglob("*")):
+        if item.is_file():
+            archive.write(item, item.relative_to(root.parent))
+PYZIP
 git -C "$repo" archive --format=zip --prefix="$name/" -o "$tmp/$name-source.zip" HEAD
 for kind in macos source; do
   mv -f "$tmp/$name-$kind.zip" "$repo/dist/$name-$kind.zip"
