@@ -1426,7 +1426,7 @@ async function importMods() {
     "/api/import-mods",
     {},
     false,
-    "会打开可多选的文件夹窗口；按住 Command 或 Shift 选择一个或多个 Mod 文件夹",
+    "在文件夹窗口选择要导入的一个或多个 Mod 文件夹",
   );
   if (result) showBatchImportResults(result);
 }
@@ -1547,7 +1547,7 @@ document.getElementById("firstPreview").addEventListener("click", () => {
 
 async function loadInitialState() {
   if (!token) {
-    showError("启动链接缺少安全令牌，请通过应用或 .command 文件重新打开管理器。");
+    showError("启动链接缺少安全令牌，请通过管理器启动器重新打开管理器。");
     return;
   }
   setBusy(true, "正在读取已安装 Mod…", "首次载入可能需要几秒");

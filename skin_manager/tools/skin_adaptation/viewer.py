@@ -63,12 +63,15 @@ def find_java():
     bundled = ROOT / "vendor" / "java8" / "Contents" / "Home" / "bin" / "java"
     if not candidate and bundled.is_file():
         candidate = str(bundled)
-    if not candidate:
+    if not candidate and sys.platform == "darwin":
         home = subprocess.run(["/usr/libexec/java_home"], capture_output=True, text=True)
         if home.returncode == 0:
             candidate = str(Path(home.stdout.strip()) / "bin" / "java")
         else:
             candidate = shutil.which("java")
+    if not candidate:
+        java_home = Path(os.environ.get("JAVA_HOME", "")) / "bin/java.exe"
+        candidate = str(java_home) if os.name == "nt" and java_home.is_file() else shutil.which("java")
     if not candidate:
         raise ValueError("未找到 Java；可用 DD_SKIN_JAVA 指定已有 Java 可执行文件")
     check = subprocess.run([candidate, "-version"], capture_output=True, text=True)

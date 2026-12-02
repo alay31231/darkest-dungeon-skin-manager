@@ -30,7 +30,7 @@ MANAGER_FILES = (
     "LICENSE", "README.md", "docs/SHARING.md", "__init__.py", "app/__main__.py",
     "app/skin_manager.py", "app/gui_model.py", "app/web_gui.py", "app/release_bundle.py",
     "app/environment.py", "app/hero_presets.py", "app/hero_rules.py", "app/content_types.py",
-    "app/deployment.py", "app/deduplication.py", "app/file_ops.py", "app/localization.py",
+    "app/deployment.py", "app/deduplication.py", "app/file_ops.py", "app/windows.py", "app/localization.py",
     "tools/skin_adaptation/README.md", "tools/skin_adaptation/preview_runtime.py",
     "tools/skin_adaptation/inline_clip.py", "tools/skin_adaptation/motion_sources.py",
     "tools/skin_adaptation/preview_workspace.py", "tools/skin_adaptation/spine_tool.py",

@@ -337,11 +337,12 @@ class Layout:
             self.game_root / "_osx" / "Darkest.app" / "Contents" / "Resources" / "data" / "dlc",
             self.game_root / "_osxnosteam" / "Darkest.app" / "Contents" / "Resources" / "data" / "dlc",
             self.game_root / "data" / "dlc",
+            self.game_root / "dlc",
         )
         for candidate in candidates:
             if candidate.is_dir():
                 return _resolved(candidate)
-        return _resolved(candidates[0])
+        return _resolved(self.game_root / "dlc" if os.name == "nt" else candidates[0])
 
 
 def _resolved(path: Path | str) -> Path:

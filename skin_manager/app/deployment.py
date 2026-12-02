@@ -4,8 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import errno
-import fcntl
 import os
+
+if os.name == "nt":
+    import msvcrt
+    from . import windows
+else:
+    import fcntl
 import shutil
 import stat as stat_module
 import time
@@ -61,7 +66,7 @@ def _tree_state(root: Path) -> dict[str, tuple[Path, os.stat_result]]:
                 elif stat_module.S_ISREG(status.st_mode):
                     if entry.name == ".DS_Store" or entry.name.startswith("._"):
                         continue
-                    found[relative] = (path, status)
+                    found[relative] = (path, windows.file_stamp(path) if os.name == "nt" else status)
     return dict(sorted(found.items()))
 
 
@@ -179,13 +184,23 @@ def _exclusive(root: Path):
         raise core.SkinManagerError("操作锁文件包含符号链接")
     with lock.open("a") as handle:
         try:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as error:
+            if os.name == "nt":
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as error:
+            if error.errno not in (errno.EAGAIN, errno.EACCES, errno.EDEADLK):
+                raise
             raise core.SkinManagerError("另一个管理器正在应用文件，请稍后再试") from error
         try:
             yield
         finally:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+            if os.name == "nt":
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
 def pending_operations(root: Path) -> list[str]:

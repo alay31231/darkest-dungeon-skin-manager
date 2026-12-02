@@ -1,4 +1,5 @@
 """Locate a macOS Steam installation and check the tools used for inline playback."""
+import os
 import json
 import re
 import subprocess
@@ -9,6 +10,10 @@ from .skin_manager import detect_layout, write_json_atomic
 
 LOCATION = Path.home() / "Library/Application Support/DarkestDungeonSkinManager/location.json"
 STEAM = Path.home() / "Library/Application Support/Steam"
+if os.name == "nt":
+    from . import windows
+    STEAM = windows.steam_root()
+    LOCATION = Path(os.environ["LOCALAPPDATA"]) / "DarkestDungeonSkinManager/location.json"
 
 
 def game_present(root):
@@ -27,7 +32,7 @@ def find_game(parent, steam=STEAM, location=LOCATION):
     libraries = [steam]
     try:
         manifest = (steam / "steamapps/libraryfolders.vdf").read_text()
-        libraries.extend(Path(p) for p in re.findall(r'"path"\s+"([^"]+)"', manifest))
+        libraries.extend(Path(p.replace(chr(92) * 2, chr(92))) for p in re.findall(r'"path"\s+"([^"]+)"', manifest))
     except (OSError, ValueError):
         pass
     candidates.extend(p / "steamapps/common/DarkestDungeon" for p in libraries)

@@ -131,9 +131,22 @@ def _json_safe(value: Any) -> Any:
     return value
 
 
+def _windows_folders(prompt, multiple):
+    from . import windows
+    try:
+        selected = windows.folders(prompt, multiple)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        raise SkinManagerError("无法打开文件夹选择器，请确认已安装带 Tcl/Tk 的完整版 Python。") from error
+    if not selected:
+        raise SkinManagerError("已取消选择")
+    return selected
+
+
 def choose_import_folder(*, game=False) -> Path:
     """Open the native macOS folder chooser used by the Import button."""
 
+    if os.name == "nt":
+        return _windows_folders("选择 Steam 的 DarkestDungeon 游戏文件夹" if game else "选择 Mod 文件夹", False)[0]
     if sys.platform != "darwin":
         raise SkinManagerError("自动选择文件夹仅支持 macOS；API 测试或其他平台请在请求中传入 path")
     prompt = "选择 Steam 的 DarkestDungeon 游戏文件夹" if game else "选择要导入的 Mod、英雄目录或皮肤目录"
@@ -169,6 +182,8 @@ def choose_import_folders() -> list[Path]:
     characters are preserved.
     """
 
+    if os.name == "nt":
+        return _windows_folders("选择要导入的 Mod 文件夹", True)
     if sys.platform != "darwin":
         raise SkinManagerError("多选 Mod 文件夹仅支持 macOS；API 测试或其他平台请在请求中传入 paths 数组")
     script = r'''
@@ -316,6 +331,12 @@ class SkinManagerService:
     def game_is_running(self) -> bool:
         """Return whether either macOS Darkest executable is currently live."""
 
+        if os.name == "nt":
+            from . import windows
+            try:
+                return windows.game_running()
+            except (OSError, subprocess.SubprocessError) as error:
+                raise SkinManagerError("无法读取 Windows 进程列表，请检查 tasklist 权限后重试。") from error
         if sys.platform != "darwin":
             return False
         try:
@@ -380,7 +401,7 @@ class SkinManagerService:
                 source = source_by_id.get(str(details.get("source_id", "")), {})
                 preview_path = details.pop("preview_path", None)
                 details["id"] = pack_id
-                if pack_id == ADX_PREVIEW_PACK and self.animation_tool.is_file():
+                if os.name != "nt" and pack_id == ADX_PREVIEW_PACK and self.animation_tool.is_file():
                     details["animation_slots"] = [v for v in details["original_slots"] if v in tuple("ABCDEFGHI")]
 
                 if inline_available and details["original_slots"]:
@@ -1019,7 +1040,7 @@ class SkinManagerService:
         return MANAGER_DIR / "tools/skin_adaptation/preview_workspace.py"
 
     def open_animation(self, pack_id: str, slot: str) -> Dict[str, Any]:
-        if pack_id != ADX_PREVIEW_PACK or slot not in tuple("ABCDEFGHI"):
+        if os.name == "nt" or pack_id != ADX_PREVIEW_PACK or slot not in tuple("ABCDEFGHI"):
             raise SkinManagerError("请选择夜萤 ADX 第一版提供的槽位。")
         details = self._pack_details(pack_id)
         if not details or slot not in details["original_slots"]:
@@ -1081,7 +1102,7 @@ class SkinManagerService:
     def open_output(self) -> Dict[str, Any]:
         if not self.output_path.exists():
             raise SkinManagerError("尚未生成 Mod，请先点击“构建生成 Mod”。")
-        subprocess.Popen(["open", str(self.output_path)])
+        os.startfile(self.output_path) if os.name == "nt" else subprocess.Popen(["open", str(self.output_path)])
         return {"message": "已在 Finder 中打开生成目录"}
 
 
