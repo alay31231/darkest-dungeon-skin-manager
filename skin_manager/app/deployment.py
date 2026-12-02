@@ -129,11 +129,9 @@ class _TreeChanged(core.SkinManagerError):
 
 def _input_stamp(root: Path) -> str:
     digest = hashlib.sha256()
-    for path in (core.default_config_path(root), core.default_catalog_path(root)):
-        if path == core.default_config_path(root) and not path.exists():
-            digest.update(b"<no config>")
-        else:
-            digest.update(path.read_bytes())
+    config = core.default_config_path(root)
+    digest.update(config.read_bytes() if config.exists() else b"<no config>")
+    digest.update(core.default_catalog_path(root).read_bytes())
     baseline = core._official_default_dlc_root(root)
     if baseline is not None:
         digest.update((baseline / "baseline.json").read_bytes())

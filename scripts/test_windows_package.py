@@ -20,7 +20,7 @@ def make_sample(root):
     slot.mkdir(parents=True)
     anim.mkdir()
     (root / "dlc").mkdir()
-    sample = {"skeleton": {"spine": "2.1.27"}, "bones": [{"name": "root"}],
+    sample = {"skeleton": {"hash": "sample", "spine": "2.1.27"}, "bones": [{"name": "root"}],
               "slots": [{"name": "tile", "bone": "root", "attachment": "tile"}],
               "skins": {"default": {"tile": {"tile": {"width": 16, "height": 16}}}},
               "animations": {"combat": {"bones": {"root": {"rotate": [
