@@ -1,39 +1,36 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>地牢工坊 · 铁炬</title>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#64151d"/>
-      <stop offset="1" stop-color="#28080d"/>
+    <radialGradient id="iron" cx="49%" cy="36%" r="74%">
+      <stop stop-color="#552821"/>
+      <stop offset=".65" stop-color="#271d23"/>
+      <stop offset="1" stop-color="#161419"/>
+    </radialGradient>
+    <linearGradient id="fire" x2=".26" y2="1">
+      <stop stop-color="#fb6436"/>
+      <stop offset=".53" stop-color="#ff932f"/>
+      <stop offset="1" stop-color="#ffcb50"/>
     </linearGradient>
-    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#b83238"/>
-      <stop offset="1" stop-color="#70151d"/>
-    </linearGradient>
-    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="18"/>
-      <feOffset dy="18"/>
-      <feComponentTransfer><feFuncA type="linear" slope=".45"/></feComponentTransfer>
-      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
   </defs>
-
-  <rect x="48" y="48" width="928" height="928" rx="196" fill="url(#bg)"/>
-  <rect x="70" y="70" width="884" height="884" rx="176" fill="none" stroke="#c9a34f" stroke-width="18" opacity=".9"/>
-
-  <g filter="url(#shadow)">
-    <!-- paint brush -->
-    <path d="M715 194 824 303 489 638 380 529Z" fill="#d5b15c" stroke="#f0d487" stroke-width="12"/>
-    <path d="m715 194 43-43c17-17 45-17 62 0l53 53c17 17 17 45 0 62l-43 43Z" fill="#ead38d" stroke="#f6e5b2" stroke-width="12"/>
-    <path d="m380 529-56 56c-33 33-59 72-77 115l-20 48 48-20c43-18 82-44 115-77l56-56Z" fill="#8f202a" stroke="#d5b15c" stroke-width="12"/>
-
-    <!-- shield / mod emblem -->
-    <path d="M512 188 764 278v224c0 166-104 282-252 344-148-62-252-178-252-344V278Z" fill="url(#shield)" stroke="#e0bd62" stroke-width="20"/>
-    <path d="M512 236 714 308v190c0 130-77 224-202 282-125-58-202-152-202-282V308Z" fill="none" stroke="#f3d785" stroke-width="10" opacity=".55"/>
-
-    <!-- simple mask mark -->
-    <path d="M370 422c45-35 94-52 142-52s97 17 142 52v82c0 65-58 112-142 142-84-30-142-77-142-142Z" fill="#e4c36c"/>
-    <path d="M406 463c28-19 59-29 93-29s65 10 93 29" fill="none" stroke="#5c1118" stroke-width="18" stroke-linecap="round"/>
-    <circle cx="444" cy="482" r="18" fill="#5c1118"/>
-    <circle cx="580" cy="482" r="18" fill="#5c1118"/>
-    <path d="M468 550c28 22 60 22 88 0" fill="none" stroke="#5c1118" stroke-width="18" stroke-linecap="round"/>
+  <rect x="56" y="56" width="912" height="912" rx="204" fill="url(#iron)"/>
+  <rect x="66" y="66" width="892" height="892" rx="195" fill="none" stroke="#936148" stroke-width="6"/>
+  <!-- Broken wrought-iron arch behind the flame. -->
+  <g fill="none" stroke="#945346" stroke-width="19">
+    <path d="M230 535a285 285 0 0 1 181-340m205 4a285 285 0 0 1 178 325"/>
   </g>
+  <g fill="#b5684c">
+    <path d="m216 329 62 21-9 25-63-19zM750 329l56-27 10 24-56 28z"/>
+  </g>
+  <!-- The tall tongue and low side flare keep the silhouette readable at 16 px. -->
+  <path d="M389 548c-37-38-52-80-39-134 9 17 25 33 42 39-7-85 62-127 68-209 18 19 26 41 27 61 51-45 88-107 91-179 54 88 18 153 1 213 30-15 55-46 66-72 24 64 5 107-6 140 24-10 40-25 53-46 9 82-18 143-67 187Z" fill="url(#fire)"/>
+  <path d="M439 543c-28-46-12-91 16-122 0 24 12 40 22 49 4-63 66-117 69-176 30 66-11 109-1 153 21-14 34-36 39-55 23 46 16 98-12 151Z" fill="#fff0a4"/>
+  <!-- Riveted brazier, forged steel facets, and wrapped wooden grip. -->
+  <path d="m457 598 114-1-25 224-39 47-48-39Z" fill="#301c20" stroke="#b38360" stroke-width="14" stroke-linejoin="round"/>
+  <path d="m473 668 76-19-3 30-72 20zm1 58 68-19-3 30-65 20zm1 58 61-18-3 28-58 18z" fill="#b57952"/>
+  <path d="m331 525 361-9-69 107-91 39-87-23Z" fill="#262128" stroke="#e5b783" stroke-width="12" stroke-linejoin="round"/>
+  <path d="m366 550 116 2 46 93-77-24Z" fill="#84695f"/>
+  <path d="m545 550 105-8-52 69-57 27Z" fill="#49373a"/>
+  <path d="m314 505 388-7-11 44-366 10Z" fill="#cba181" stroke="#38292a" stroke-width="10" stroke-linejoin="round"/>
+  <path d="m332 512 351-7-3 10-346 9Z" fill="#ffe1aa"/>
+  <g fill="#4d3633"><circle cx="368" cy="531" r="8"/><circle cx="648" cy="525" r="8"/></g>
 </svg>

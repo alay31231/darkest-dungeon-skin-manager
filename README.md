@@ -1,18 +1,26 @@
 # 地牢工坊 · Darkest Dungeon Skin Manager
 
-macOS Steam 版《Darkest Dungeon 1》的本地皮肤管理器。点选皮肤即可切换槽位、播放动作和放大预览；决定使用哪一套后，再查看文件差异并应用。
+给 macOS Steam 版《暗黑地牢 1》玩家做的本地 Mod 管理器。选中英雄皮肤就能切换外观、播放待机和技能动作。挑好后，再查看文件变化并应用到游戏。
 
-![管理器中的皮肤列表和动画播放器，使用项目自绘盾徽演示](docs/media/skin-browser.png)
+[下载 macOS 测试版](https://github.com/alay31231/darkest-dungeon-skin-manager/releases/download/v0.1.1-beta/darkest-dungeon-skin-manager-0.1.1-beta-macos.zip) · [首次使用](#首次使用) · [反馈问题](https://github.com/alay31231/darkest-dungeon-skin-manager/issues)
 
-[观看动画预览演示](docs/media/animation-preview.gif) · [首次使用](#首次使用) · [开发与构建](#开发与构建) · [预览依赖](skin_manager/tools/skin_adaptation/README.md)
+![英雄外观页选中了 ZIMIK 的变形者皮肤，播放器正在展示 A 槽兽形的战斗待机](docs/media/skin-browser.png)
+
+同一套皮肤可以有多种形态。上图是 A 槽的兽形待机，下图是在放大预览中切换到 B 槽后的人形待机。动作列表随皮肤提供的骨骼变化。
+
+![变形者 B 槽的人形战斗待机，下方可切换外观槽位和动作](docs/media/abomination-motion.png)
+
+演示皮肤为 ZIMIK 的《Abomination Skin》。你可以在管理器里预览自己安装的皮肤，下载包只提供管理器及配套文档。
 
 ## 首次使用
 
-1. 解压 `darkest-dungeon-skin-manager-0.1.0-beta-macos.zip`，保留整个文件夹。在 macOS 13 或更高版本上，安装 Python 3.9 或更新版本，推荐 Python 3.12。
+1. 解压 `darkest-dungeon-skin-manager-0.1.1-beta-macos.zip`，保留整个文件夹。在 macOS 13 或更高版本上，安装 Python 3.9 或更新版本，推荐 Python 3.12。
 2. 双击 `skin_manager/Darkest Dungeon Skin Manager.app`。若系统限制运行本地签名的测试版，可使用同目录的 `启动皮肤管理器.command` 打开浏览器界面，或按下文从源码构建窗口。
 3. 首次进入「资料管理 → 环境检测」。管理器会查找本机 Steam 游戏库；手动选择时，选中 `steamapps/common/DarkestDungeon`。按检测结果配置动画依赖后，点击「预览第一套皮肤」。空资料库可用游戏自带的十字军试播。
 4. 点击「添加 Mod」，选择已解压的 Mod 文件夹。在「英雄外观」点击皮肤名称看动画，点击缩略图看大图。「选用此包」会保存选择。
 5. 退出游戏，点击「比对并应用」核对变化。要撤下普通英雄皮肤，在英雄页点击「取消选用」并再次比对、应用。项目将普通皮肤写入生成的 Mod；需要直接替换官方 DLC 的条目另有备份要求。[部署与恢复说明](skin_manager/README.md)
+
+如果这个工具帮你挑到了喜欢的皮肤，欢迎点一下页面右上角的 **Star**。遇到无法预览的皮肤，也欢迎在 Issues 留下 macOS 版本、皮肤名称和出问题的动作。
 
 ## 开发与构建
 
@@ -40,4 +48,4 @@ DD_VIEWER_JAR=/path/to/skeletonViewer-2.1.27.jar scripts/package-beta.zsh
 
 ## 许可证
 
-项目代码、自绘盾徽和文档采用 [MIT 许可证](LICENSE)。游戏、玩家安装的 Mod 及外部预览工具遵循各自的条款。界面演示使用项目盾徽制作的两套测试皮肤。[第三方依赖与素材说明](docs/THIRD_PARTY.md)
+项目代码、火炬图标和文档文字采用 [MIT 许可证](LICENSE)。截图中展示的皮肤美术和动画归原权利人所有。游戏、Mod 及外部预览工具遵循各自的条款。[第三方依赖与素材说明](docs/THIRD_PARTY.md)

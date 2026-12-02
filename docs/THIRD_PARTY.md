@@ -7,4 +7,4 @@
 | SpineConverter 2.1.27 | Python 工具读取骨骼和图集时调用上游转换器。[上游项目](https://github.com/brachna/SpineConverter2.1.27) |
 | FFmpeg、Java 和 Python | 由用户安装，分别用于视频编码、骨骼播放和本地服务。[FFmpeg](https://ffmpeg.org/) · [OpenJDK](https://openjdk.org/) · [Python](https://www.python.org/) |
 
-发布包内的 Java 类由本仓库的 Java 源码编译。外部 JAR、转换器、运行时和游戏资源需按各自来源的条款取得。首页的截图和动图来自本项目界面，演示用的朱砂、青玉盾徽取自项目自身的 SVG 图标。
+发布包内的 Java 类由本仓库的 Java 源码编译。外部 JAR、转换器、运行时和游戏资源需按各自来源的条款取得。首页两张截图取自管理器实际运行界面，演示皮肤在来源包中署名为「【ZIMIK】 Abomination Skin」。皮肤贴图、骨骼和动画文件由玩家自行取得，归原权利人所有。仓库和下载包仅包含界面截图。

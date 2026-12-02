@@ -3,7 +3,7 @@
 set -eu
 set -o pipefail
 repo="${0:A:h:h}"
-version=0.1.0-beta
+version=0.1.1-beta
 name="darkest-dungeon-skin-manager-$version"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
