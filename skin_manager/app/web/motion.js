@@ -14,6 +14,7 @@ const motionPreview = (() => {
   const clips = new Map();
   let selected = null;
   let generation = 0;
+  let resume = languageView;
   let workerRunning = false;
   let needsOptions = true;
   let activeUrl = "";
@@ -31,7 +32,7 @@ const motionPreview = (() => {
   function restorePlayer() {
     if (panel.parentElement !== dialog) return;
     movePlayer(dock);
-    zoom.textContent = "⤢ 放大动画";
+    zoom.textContent = uiText("⤢ 放大动画");
     zoom.focus({preventScroll:true});
   }
 
@@ -41,7 +42,7 @@ const motionPreview = (() => {
       return;
     }
     movePlayer(dialog);
-    zoom.textContent = "↙ 收起动画";
+    zoom.textContent = uiText("↙ 收起动画");
     dialog.showModal();
     zoom.focus();
   });
@@ -68,7 +69,7 @@ const motionPreview = (() => {
     const response = await fetch("/api/inline-motion?" + params, {headers, cache:"no-store"});
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
-      const failure = new Error(error.error || "读取动画失败。");
+      const failure = new Error(displayMessage(error.error) || uiText("读取动画失败。"));
       failure.tryNext = error.try_next === true;
       throw failure;
     }
@@ -91,10 +92,12 @@ const motionPreview = (() => {
             const old = action.value;
             const names = await (await request(query)).json();
             if (current !== generation) continue;
-            action.replaceChildren(...names.map(name => new Option(name, name)));
-            if (names.includes(old)) action.value = old;
+            action.replaceChildren(...names.map(name => new Option(actionLabel(name), name)));
+            const preferred = resume?.selectedPack === selected.id ? resume.motionAction : old;
+            if (names.includes(preferred)) action.value = preferred;
+            resume = null;
             action.disabled = !names.length;
-            if (!names.length) throw new Error("这一槽位没有可预览的动作。");
+            if (!names.length) throw new Error(uiText("这一槽位没有可预览的动作。"));
             needsOptions = false;
           }
           const first = action.value;
@@ -122,11 +125,11 @@ const motionPreview = (() => {
             } catch (error) {
               if (!error.tryNext || !chooseDefault) throw error;
               firstFailure ||= error;
-              status.textContent = `正在查找可播放动作…`;
+              status.textContent = uiTemplate`正在查找可播放动作…`;
             }
           }
           if (current !== generation) continue;
-          if (!blob) throw firstFailure || new Error("没有找到能播放的人物动作。");
+          if (!blob) throw firstFailure || new Error(uiText("没有找到能播放的人物动作。"));
           activeUrl = URL.createObjectURL(blob);
           video.src = activeUrl;
           video.hidden = false;
@@ -139,7 +142,7 @@ const motionPreview = (() => {
         } catch (error) {
           if (current !== generation) continue;
           stop();
-          status.textContent = error.message || "这个动作暂时无法播放。";
+          status.textContent = error.message || uiText("这个动作暂时无法播放。");
           retry.hidden = false;
         }
       } while (current !== generation);
@@ -151,7 +154,7 @@ const motionPreview = (() => {
     needsOptions = options || needsOptions;
     stop();
     retry.hidden = true;
-    status.textContent = "正在准备动作…";
+    status.textContent = uiText("正在准备动作…");
     if (needsOptions) action.disabled = true;
     renderLatest();
   }
@@ -182,6 +185,7 @@ const motionPreview = (() => {
       external.hidden = !next.animation_slots?.length;
       get("motionTitle").textContent = next.title;
       slot.replaceChildren(...next.motion_slots.map(name => new Option(name, name)));
+      if (resume?.selectedPack === next.id && next.motion_slots.includes(resume.motionSlot)) slot.value = resume.motionSlot;
       action.replaceChildren();
       refresh(true);
     },

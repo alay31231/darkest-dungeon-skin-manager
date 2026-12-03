@@ -49,8 +49,8 @@ let showContentBrowser = false;
 let contentCategoryFilter = "all";
 
 function contentImpactLabel(source) {
-  return source.needs_adaptation ? "待适配" : source.has_gameplay === true ? "玩法内容"
-    : source.has_gameplay === false && source.category !== "other" ? "外观与配套资源" : "用途待确认";
+  return source.needs_adaptation ? uiText("待适配") : source.has_gameplay === true ? uiText("玩法内容")
+    : source.has_gameplay === false && source.category !== "other" ? uiText("外观与配套资源") : uiText("用途待确认");
 }
 
 function contentTagsMarkup(source) {
@@ -60,8 +60,8 @@ function contentTagsMarkup(source) {
 function renderContentBrowser() {
   const all = contentSources();
   elements.contentBrowserNote.textContent = all.some((source) => typeof source.has_gameplay !== "boolean")
-    ? "当前服务仍在使用旧分类，请退出管理器，从启动器重新打开并重新扫描，以显示新的用途标签。"
-    : "“Mod角色”开关只控制新增职业。这里的饰品、怪癖、敌人等内容分别勾选，保存后请比对并应用。";
+    ? uiText("当前服务仍在使用旧分类，请退出管理器，从启动器重新打开并重新扫描，以显示新的用途标签。")
+    : uiText("“Mod角色”开关只控制新增职业。这里的饰品、怪癖、敌人等内容分别勾选，保存后请比对并应用。");
   const matching = filteredContentSources().filter((source) => {
     const filter = elements.contentFilter.value || "all";
     return filter === "all" || (filter === "selected" && source.selected)
@@ -69,7 +69,7 @@ function renderContentBrowser() {
       || (filter === "appearance" && source.has_gameplay === false && source.category !== "other" && !source.needs_adaptation)
       || (filter === "adaptation" && source.needs_adaptation);
   });
-  const categories = [{ id: "all", label: "全部", icon: "" }, ...CONTENT_CATEGORIES];
+  const categories = [{ id: "all", label: uiText("全部"), icon: "" }, ...CONTENT_CATEGORIES];
   elements.contentCategoryFilters.innerHTML = categories.map((category) => {
     const count = category.id === "all" ? matching.length : matching.filter((s) => contentCategoryInfo(s).id === category.id).length;
     if (category.id !== "all" && !count && category.id !== contentCategoryFilter) return "";
@@ -77,7 +77,7 @@ function renderContentBrowser() {
   }).join("");
   const sources = orderedContentSources(matching.filter((source) => contentCategoryFilter === "all" || contentCategoryInfo(source).id === contentCategoryFilter));
   elements.contentBrowserCount.textContent = String(sources.length);
-  elements.contentSelectionCount.textContent = `全部内容已选 ${all.filter((s) => s.selected).length} / ${all.length}`;
+  elements.contentSelectionCount.textContent = uiTemplate`全部内容已选 ${all.filter((s) => s.selected).length} / ${all.length}`;
   elements.contentBrowserGrid.innerHTML = sources.length ? sources.map((source) => {
     const category = contentCategoryInfo(source);
     const variant = contentVariantInfo(source);
@@ -88,10 +88,10 @@ function renderContentBrowser() {
         <span class="content-card-title"><small>${escapeHtml(category.label)}</small><strong>${escapeHtml(contentSourceName(source))}</strong></span>
         ${contentVariantBadge(source)}
       </button>
-      <div class="content-card-body"><span class="content-impact${source.has_gameplay ? " is-gameplay" : ""}">${escapeHtml(contentImpactLabel(source))}</span><p>${escapeHtml(source.content_summary || "查看详情，确认包含的内容。")}</p><div class="pack-info">${contentTagsMarkup(source)}</div>${source.selection_note ? `<p class="content-adaptation-note">${escapeHtml(source.selection_note)}</p>` : ""}</div>
-      <label class="content-card-selection"><span>${source.needs_adaptation && !source.selected ? "请选用适配组合" : variant ? `${variant.label} · ${source.selected ? "当前版本" : "选择此版"}` : source.selected ? "已选 · 点击移出" : "加入本次组合"}</span><input data-content-toggle="${escapeHtml(source.id)}" data-blocked="${blocked}" aria-label="${escapeHtml(contentSourceName(source))}" type="${variant ? "radio" : "checkbox"}"${variant ? ` name="card-variant-${escapeHtml(variant.key)}"` : ""}${source.selected ? " checked" : ""}${busy || blocked ? " disabled" : ""}></label>
+      <div class="content-card-body"><span class="content-impact${source.has_gameplay ? " is-gameplay" : ""}">${escapeHtml(contentImpactLabel(source))}</span><p>${escapeHtml(source.content_summary || uiText("查看详情，确认包含的内容。"))}</p><div class="pack-info">${contentTagsMarkup(source)}</div>${source.selection_note ? `<p class="content-adaptation-note">${escapeHtml(source.selection_note)}</p>` : ""}</div>
+      <label class="content-card-selection"><span>${source.needs_adaptation && !source.selected ? uiText("请选用适配组合") : variant ? `${variant.label} · ${source.selected ? uiText("当前版本") : uiText("选择此版")}` : source.selected ? uiText("已选 · 点击移出") : uiText("加入本次组合")}</span><input data-content-toggle="${escapeHtml(source.id)}" data-blocked="${blocked}" aria-label="${escapeHtml(contentSourceName(source))}" type="${variant ? "radio" : "checkbox"}"${variant ? ` name="card-variant-${escapeHtml(variant.key)}"` : ""}${source.selected ? " checked" : ""}${busy || blocked ? " disabled" : ""}></label>
     </article>`;
-  }).join("") : '<p class="empty-list">没有符合条件的内容，可切换分类或清空搜索。</p>';
+  }).join("") : uiText('<p class="empty-list">没有符合条件的内容，可切换分类或清空搜索。</p>');
 }
 
 function browseContent() {
@@ -112,21 +112,21 @@ function heroImage(hero, className = "") {
 
 function renderPlayMode() {
   if (!appState?.mod_heroes) {
-    elements.playModeTitle.textContent = "需要重启管理器";
-    elements.playModeHint.textContent = "请退出旧管理器并从启动器重新打开，载入职业预设和头像加速功能。";
-    elements.modHeroesToggle.textContent = "重启后可用";
+    elements.playModeTitle.textContent = uiText("需要重启管理器");
+    elements.playModeHint.textContent = uiText("请退出旧管理器并从启动器重新打开，载入职业预设和头像加速功能。");
+    elements.modHeroesToggle.textContent = uiText("重启后可用");
     return;
   }
   const mode = appState?.mod_heroes || { enabled: true, presets: [], selected_preset: "" };
   const enabled = mode.enabled !== false;
-  elements.playModeTitle.textContent = enabled ? "Mod职业游玩" : "原版职业皮肤";
+  elements.playModeTitle.textContent = enabled ? uiText("Mod职业游玩") : uiText("原版职业皮肤");
   elements.playModeHint.textContent = enabled
-    ? "原版职业皮肤与其他内容保留。含Mod角色的存档请保持对应预设开启；切换后请比对并应用。"
-    : "Mod角色选择仍保留，原版皮肤与其他内容不变。此模式用于原版职业存档；请比对并应用。";
-  elements.modHeroesToggle.textContent = enabled ? "Mod角色已开启 · 点击关闭" : "一键开启Mod角色";
+    ? uiText("原版职业皮肤与其他内容保留。含Mod角色的存档请保持对应预设开启；切换后请比对并应用。")
+    : uiText("Mod角色选择仍保留，原版皮肤与其他内容不变。此模式用于原版职业存档；请比对并应用。");
+  elements.modHeroesToggle.textContent = enabled ? uiText("Mod角色已开启 · 点击关闭") : uiText("一键开启Mod角色");
   elements.modHeroesToggle.setAttribute("aria-checked", String(enabled));
   elements.modHeroesToggle.classList.toggle("is-off", !enabled);
-  elements.modHeroPreset.innerHTML = mode.presets.map((preset) => `<option value="${escapeHtml(preset.id)}"${preset.id === mode.selected_preset ? " selected" : ""}>${escapeHtml(preset.name)} · ${preset.hero_count} 位角色</option>`).join("");
+  elements.modHeroPreset.innerHTML = mode.presets.map((preset) => uiTemplate`<option value="${escapeHtml(preset.id)}"${preset.id === mode.selected_preset ? " selected" : ""}>${escapeHtml(preset.name)} · ${preset.hero_count} 位角色</option>`).join("");
 }
 
 function renderGallery() {
@@ -144,8 +144,8 @@ function renderGallery() {
       <span class="hero-tile-portrait">${heroImage(hero)}</span>
       <strong>${escapeHtml(hero.display_name)}</strong>
       <span class="hero-tile-id">${escapeHtml(hero.hero)}</span>
-      <span class="hero-tile-status">${hero.active ? "✓ 已选" : `${visibleHeroPacks(hero.hero).length} 个外观`}</span>
-    </button>`).join("") : '<p class="empty-list">没有匹配的角色</p>';
+      <span class="hero-tile-status">${hero.active ? uiText("✓ 已选") : uiTemplate`${visibleHeroPacks(hero.hero).length} 个外观`}</span>
+    </button>`).join("") : uiText('<p class="empty-list">没有匹配的角色</p>');
 }
 
 function escapeHtml(value) {
@@ -169,46 +169,46 @@ function previewUrl(url) {
 
 function warningLabel(item) {
   if (typeof item === "string") return item;
-  if (!item || typeof item !== "object") return "未知共享资源警告";
+  if (!item || typeof item !== "object") return uiText("未知共享资源警告");
   return item.message || item.path || item.kind || JSON.stringify(item);
 }
 
 const OFFICIAL_HERO_NAMES = {
-  abomination: "变形者",
-  antiquarian: "古董商",
-  arbalest: "弩手",
-  bounty_hunter: "赏金猎人",
-  crusader: "十字军",
-  duelist: "决斗家",
-  flagellant: "苦修者",
-  grave_robber: "盗墓贼",
-  hellion: "恶女",
-  highwayman: "强盗",
-  houndmaster: "驯兽师",
-  jester: "小丑",
-  leper: "麻风病人",
-  man_at_arms: "老兵",
-  musketeer: "火枪手",
-  occultist: "神秘学者",
-  plague_doctor: "瘟疫医生",
-  runaway: "逃离者",
-  shieldbreaker: "破盾者",
-  vestal: "修女"
+  abomination: uiText("变形者"),
+  antiquarian: uiText("古董商"),
+  arbalest: uiText("弩手"),
+  bounty_hunter: uiText("赏金猎人"),
+  crusader: uiText("十字军"),
+  duelist: uiText("决斗家"),
+  flagellant: uiText("苦修者"),
+  grave_robber: uiText("盗墓贼"),
+  hellion: uiText("恶女"),
+  highwayman: uiText("强盗"),
+  houndmaster: uiText("驯兽师"),
+  jester: uiText("小丑"),
+  leper: uiText("麻风病人"),
+  man_at_arms: uiText("老兵"),
+  musketeer: uiText("火枪手"),
+  occultist: uiText("神秘学者"),
+  plague_doctor: uiText("瘟疫医生"),
+  runaway: uiText("逃离者"),
+  shieldbreaker: uiText("破盾者"),
+  vestal: uiText("修女")
 };
 
 const CONTENT_CATEGORIES = [
-  { id: "rules", label: "玩法调整", icon: "⚙" },
-  { id: "trinket", label: "饰品与装备", icon: "✧" },
-  { id: "quirk", label: "怪癖与养成", icon: "✦" },
-  { id: "enemy", label: "敌人与战斗扩展", icon: "⚔" },
-  { id: "patch", label: "遭遇与规则补丁", icon: "↳" },
-  { id: "hero_addon", label: "角色附加皮肤", icon: "♙" },
-  { id: "monster", label: "怪物外观", icon: "☠" },
-  { id: "town", label: "城镇与建筑", icon: "⌂" },
-  { id: "ui", label: "界面与加载图", icon: "▣" },
-  { id: "dungeon", label: "地牢场景", icon: "◆" },
-  { id: "audio", label: "音频", icon: "♫" },
-  { id: "other", label: "其他内容", icon: "◇" },
+  { id: "rules", label: uiText("玩法调整"), icon: "⚙" },
+  { id: "trinket", label: uiText("饰品与装备"), icon: "✧" },
+  { id: "quirk", label: uiText("怪癖与养成"), icon: "✦" },
+  { id: "enemy", label: uiText("敌人与战斗扩展"), icon: "⚔" },
+  { id: "patch", label: uiText("遭遇与规则补丁"), icon: "↳" },
+  { id: "hero_addon", label: uiText("角色附加皮肤"), icon: "♙" },
+  { id: "monster", label: uiText("怪物外观"), icon: "☠" },
+  { id: "town", label: uiText("城镇与建筑"), icon: "⌂" },
+  { id: "ui", label: uiText("界面与加载图"), icon: "▣" },
+  { id: "dungeon", label: uiText("地牢场景"), icon: "◆" },
+  { id: "audio", label: uiText("音频"), icon: "♫" },
+  { id: "other", label: uiText("其他内容"), icon: "◇" },
 ];
 
 function contentSources() {
@@ -224,11 +224,11 @@ function contentCategoryInfo(source) {
   const rawId = String(source?.category || "other").toLocaleLowerCase();
   const id = rawId === "monster_skin" ? "monster" : (rawId === "town_building" ? "town" : rawId);
   return CONTENT_CATEGORIES.find((category) => category.id === id)
-    || { id, label: source?.category_label || "其他内容", icon: "◇" };
+    || { id, label: source?.category_label || uiText("其他内容"), icon: "◇" };
 }
 
 function contentSourceName(source) {
-  return String(source?.name || source?.title || source?.id || "未命名内容包");
+  return String(source?.name || source?.title || source?.id || uiText("未命名内容包"));
 }
 
 function contentVariantInfo(source) {
@@ -302,13 +302,14 @@ function heroId(value) {
 
 function heroDisplayName(value, fallbackId = "") {
   const id = heroId(value) || String(fallbackId || "").trim();
+  if (englishUI && OFFICIAL_HERO_NAMES[id.toLowerCase()]) return OFFICIAL_HERO_NAMES[id.toLowerCase()];
   if (value && typeof value === "object") {
     const label = value.display_name ?? value.displayName ?? value.title ?? value.label;
     if (label && String(label).trim()) return String(label).trim();
   }
   const known = appState?.heroes?.find((row) => heroId(row).toLocaleLowerCase() === id.toLocaleLowerCase());
   if (known?.display_name) return String(known.display_name);
-  return OFFICIAL_HERO_NAMES[id.toLocaleLowerCase()] || id.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) || "未命名英雄";
+  return OFFICIAL_HERO_NAMES[id.toLocaleLowerCase()] || id.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) || uiText("未命名英雄");
 }
 
 function normalizeHeroRefs(values) {
@@ -325,7 +326,7 @@ function normalizeHeroRefs(values) {
 }
 
 async function api(path, options = {}) {
-  const headers = { "X-Skin-Manager-Token": token };
+  const headers = { "X-Skin-Manager-Token": token, "Accept-Language": englishUI ? "en" : "zh-CN" };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
   let response;
   try {
@@ -336,7 +337,7 @@ async function api(path, options = {}) {
       cache: "no-store"
     });
   } catch (error) {
-    throw new Error("无法连接本地管理器。请重新双击应用启动。", { cause: error });
+    throw new Error(uiText("无法连接本地管理器。请重新双击应用启动。"), { cause: error });
   }
   let payload = {};
   try {
@@ -344,7 +345,8 @@ async function api(path, options = {}) {
   } catch (_) {
     payload = {};
   }
-  if (!response.ok) throw new Error(payload.error || `操作失败（HTTP ${response.status}）`);
+  localizeResponse(payload);
+  if (!response.ok) throw new Error(payload.error || uiTemplate`操作失败（HTTP ${response.status}）`);
   return payload;
 }
 
@@ -355,8 +357,9 @@ function setConnection(connected, label) {
   elements.connectionState.innerHTML = `<i></i>${escapeHtml(label)}`;
 }
 
-function setBusy(value, title = "正在处理…", detail = "请稍候") {
+function setBusy(value, title = uiText("正在处理…"), detail = uiText("请稍候")) {
   busy = value;
+  languageSwitch.disabled = value;
   elements.loadingOverlay.hidden = !value;
   elements.loadingText.textContent = title;
   elements.loadingDetail.textContent = detail;
@@ -374,14 +377,14 @@ function setBusy(value, title = "正在处理…", detail = "请稍候") {
 }
 
 function showError(message) {
-  elements.errorBannerText.textContent = String(message || "发生未知错误");
+  elements.errorBannerText.textContent = String(message || uiText("发生未知错误"));
   elements.errorBanner.hidden = false;
-  setConnection(false, "需要处理");
+  setConnection(false, uiText("需要处理"));
 }
 
 function clearError() {
   elements.errorBanner.hidden = true;
-  if (appState) setConnection(true, "本地连接");
+  if (appState) setConnection(true, uiText("本地连接"));
 }
 
 function toast(message, kind = "success") {
@@ -423,14 +426,14 @@ function filteredContentSources() {
 function renderHeroItem(hero) {
   const id = heroId(hero);
   const name = heroDisplayName(hero, id);
-  return `
+  return uiTemplate`
     <button class="hero-item${id === selectedHero ? " is-selected" : ""}" type="button" data-hero="${escapeHtml(id)}">
       <span class="hero-avatar-small">${heroImage(hero)}</span>
       <span class="hero-item-copy">
         <span class="hero-item-name">${escapeHtml(name)}</span>
         <span class="hero-item-meta">${escapeHtml(id)} · ${escapeHtml(visibleHeroPacks(id).length)} 个包</span>
       </span>
-      <span class="hero-item-state${hero.active ? " is-active" : ""}" title="${hero.active ? "已有活动骨骼包" : "未配置"}">${hero.active ? "✓" : "·"}</span>
+      <span class="hero-item-state${hero.active ? " is-active" : ""}" title="${hero.active ? uiText("已有活动骨骼包") : uiText("未配置")}">${hero.active ? "✓" : "·"}</span>
     </button>
   `;
 }
@@ -463,14 +466,14 @@ function renderContentItem(source) {
   const variant = contentVariantInfo(source);
   const variantMarkup = contentVariantBadge(source);
   const stateTitle = enabled
-    ? (variant ? `当前${variant.label}版本` : "已加入生成 Mod")
-    : (variant ? `选择${variant.label}版本` : "未勾选");
+    ? (variant ? uiTemplate`当前${variant.label}版本` : uiText("已加入生成 Mod"))
+    : (variant ? uiTemplate`选择${variant.label}版本` : uiText("未勾选"));
   return `
     <button class="hero-item content-nav-item${selected ? " is-selected" : ""}" type="button" data-content-source="${escapeHtml(id)}">
       <span class="hero-avatar-small content-nav-icon">${escapeHtml(category.icon)}</span>
       <span class="hero-item-copy">
         <span class="hero-item-name content-item-name"><span class="content-item-name-text">${escapeHtml(contentSourceName(source))}</span>${variantMarkup}</span>
-        <span class="hero-item-meta">${escapeHtml(contentImpactLabel(source))}${enabled ? " · 已选" : ""}</span>
+        <span class="hero-item-meta">${escapeHtml(contentImpactLabel(source))}${enabled ? uiText(" · 已选") : ""}</span>
       </span>
       <span class="hero-item-state${enabled ? " is-active" : ""}" title="${escapeHtml(stateTitle)}">${enabled ? "✓" : "·"}</span>
     </button>
@@ -518,7 +521,7 @@ function renderHeroes() {
   elements.heroCount.textContent = String(heroes.length + content.length);
   elements.clearSearchBtn.hidden = !elements.heroSearch.value;
   if (!heroes.length && !content.length) {
-    elements.heroList.innerHTML = '<div class="empty-list">没有匹配的英雄或内容包</div>';
+    elements.heroList.innerHTML = uiText('<div class="empty-list">没有匹配的英雄或内容包</div>');
     return;
   }
   const official = heroes.filter(isOfficialHero);
@@ -536,12 +539,12 @@ function renderHeroes() {
     !CONTENT_CATEGORIES.some((category) => category.id === contentCategoryInfo(source).id)
   );
   if (uncategorized.length) {
-    contentGroups.push(renderContentGroup({ id: "other", label: "其他内容", icon: "◇" }, uncategorized, searching));
+    contentGroups.push(renderContentGroup({ id: "other", label: uiText("其他内容"), icon: "◇" }, uncategorized, searching));
   }
   elements.heroList.innerHTML = [
-    renderHeroGroup("原版角色", official),
-    renderHeroGroup("Mod 角色", mods, { collapsible: true, collapsed: !showMods }),
-    contentGroups.length ? '<div class="sidebar-section-divider"><span>可选资源包</span></div>' : "",
+    renderHeroGroup(uiText("原版角色"), official),
+    renderHeroGroup(uiText("Mod 角色"), mods, { collapsible: true, collapsed: !showMods }),
+    contentGroups.length ? uiText('<div class="sidebar-section-divider"><span>可选资源包</span></div>') : "",
     ...contentGroups,
   ].join("");
   elements.heroList.querySelectorAll("[data-hero]").forEach((button) => {
@@ -570,10 +573,10 @@ function renderWorkspace() {
   if (utilityPage || showGallery || showContentBrowser || selectedContent || !selectedHero) motionPreview.select(null);
   const section = utilityPage || (showContentBrowser || selectedContent ? "content" : "heroes");
   const tabs = [
-    ["heroes", elements.browseHeroesBtn, "英雄外观"],
-    ["content", elements.browseContentBtn, "内容 Mod"],
-    ["presets", elements.presetsPageBtn, "职业预设"],
-    ["tools", elements.toolsPageBtn, "资料管理"],
+    ["heroes", elements.browseHeroesBtn, uiText("英雄外观")],
+    ["content", elements.browseContentBtn, uiText("内容 Mod")],
+    ["presets", elements.presetsPageBtn, uiText("职业预设")],
+    ["tools", elements.toolsPageBtn, uiText("资料管理")],
   ];
   for (const [key, button, title] of tabs) {
     if (key === section) {
@@ -627,51 +630,53 @@ function renderWorkspace() {
   elements.contentWorkspace.hidden = true;
   elements.heroAvatar.innerHTML = heroImage(hero);
   elements.heroName.textContent = hero.display_name;
-  elements.heroMeta.textContent = `${hero.hero} · ${packs.length} 个完整骨骼包 · 每次可选一套`;
+  elements.heroMeta.textContent = englishUI
+    ? `${hero.hero} · ${packs.length} skin pack${packs.length === 1 ? "" : "s"} · select one at a time`
+    : uiTemplate`${hero.hero} · ${packs.length} 个完整骨骼包 · 每次可选一套`;
   const recorded = appState.last_build_packs != null;
   const previousId = appState.last_build_packs?.[selectedHero] || "";
   const selectedId = hero.active_pack_id || "";
   const changed = recorded && previousId !== selectedId;
   const packTitle = (id) => packs.find((pack) => pack.id === id)?.title || id;
-  elements.lastBuildName.textContent = recorded ? packTitle(previousId) || "未选用骨骼包" : "暂无可用记录";
-  elements.selectionName.textContent = packTitle(selectedId) || "未选用骨骼包";
-  elements.choiceLabel.textContent = changed ? "本次选择 · 待应用" : "本次选择";
+  elements.lastBuildName.textContent = recorded ? packTitle(previousId) || uiText("未选用骨骼包") : uiText("暂无可用记录");
+  elements.selectionName.textContent = packTitle(selectedId) || uiText("未选用骨骼包");
+  elements.choiceLabel.textContent = changed ? uiText("本次选择 · 待应用") : uiText("本次选择");
   elements.selectionStrip.classList.toggle("has-change", changed);
   elements.deactivateBtn.hidden = !selectedId;
   elements.packCount.textContent = String(packs.length);
-  elements.packHint.textContent = [changed ? "点击「比对并应用」查看全部更改。" : "", hero.selection_note]
+  elements.packHint.textContent = [changed ? uiText("点击「比对并应用」查看全部更改。") : "", hero.selection_note]
     .filter(Boolean).join(" ");
 
   if (!packs.length) {
-    elements.packList.innerHTML = '<div class="empty-list">该英雄没有扫描到完整骨骼包</div>';
+    elements.packList.innerHTML = uiText('<div class="empty-list">该英雄没有扫描到完整骨骼包</div>');
     return;
   }
   elements.packList.innerHTML = packs.map((pack) => {
     const wasApplied = pack.id === previousId;
-    const status = pack.active && wasApplied ? "已应用" : wasApplied ? "上次已应用"
-      : pack.active ? (recorded ? "待应用" : "已选择") : pack.remembered ? "预设已记住" : "可选择";
+    const status = pack.active && wasApplied ? uiText("已应用") : wasApplied ? uiText("上次已应用")
+      : pack.active ? (recorded ? uiText("待应用") : uiText("已选择")) : pack.remembered ? uiText("预设已记住") : uiText("可选择");
     const warnings = Array.isArray(pack.shared_warnings) ? pack.shared_warnings : [];
     const external = Array.isArray(pack.external_resource_roots) ? pack.external_resource_roots : [];
-    const slots = Array.isArray(pack.original_slots) && pack.original_slots.length ? pack.original_slots.join(", ") : "无";
-    const completenessLabel = String(pack.completeness_label || "槽位未知");
-    const completenessHint = String(pack.completeness_hint || "选择前建议先预览或检查来源。");
-    const featureTags = Array.isArray(pack.feature_tags) ? pack.feature_tags : ["完整骨骼包"];
+    const slots = Array.isArray(pack.original_slots) && pack.original_slots.length ? pack.original_slots.join(", ") : uiText("无");
+    const completenessLabel = String(pack.completeness_label || uiText("槽位未知"));
+    const completenessHint = String(pack.completeness_hint || uiText("选择前建议先预览或检查来源。"));
+    const featureTags = Array.isArray(pack.feature_tags) ? pack.feature_tags : [uiText("完整骨骼包")];
     const sourceId = String(pack.source_id || "");
     const canManage = isManagedSource(sourceId, pack);
     const image = pack.preview_url
-      ? `<img src="${escapeHtml(previewUrl(pack.preview_url))}" alt="${escapeHtml(pack.title)} 名册头像" loading="lazy" decoding="async">`
+      ? uiTemplate`<img src="${escapeHtml(previewUrl(pack.preview_url))}" alt="${escapeHtml(pack.title)} 名册头像" loading="lazy" decoding="async">`
       : '<span class="preview-placeholder">✦</span>';
-    return `
+    return uiTemplate`
       <article class="pack-card${pack.id === selectedPack ? " is-selected" : ""}${pack.active ? " is-active" : ""}" role="listitem" tabindex="0" data-pack-id="${escapeHtml(pack.id)}">
         ${pack.preview_url
-          ? `<button class="pack-preview" type="button" data-portrait aria-label="放大 ${escapeHtml(pack.title)} 的预览图" title="放大预览图">${image}<span aria-hidden="true">⤢</span></button>`
+          ? uiTemplate`<button class="pack-preview" type="button" data-portrait aria-label="放大 ${escapeHtml(pack.title)} 的预览图" title="放大预览图">${image}<span aria-hidden="true">⤢</span></button>`
           : `<div class="pack-preview">${image}</div>`}
         <div class="pack-card-body">
           <div class="pack-card-heading">
             <div><div class="pack-card-title" title="${escapeHtml(pack.title)}">${escapeHtml(pack.title)}</div><div class="pack-slot-line" title="${escapeHtml(completenessHint)}">${escapeHtml(completenessLabel)} · 槽位 ${escapeHtml(slots)}</div></div>
             <span class="pack-status${wasApplied ? " is-active" : pack.active ? " is-pending" : ""}">${status}</span>
           </div>
-          ${pack.animation_slots?.length && !pack.motion_slots?.length ? `<div class="animation-preview">
+          ${pack.animation_slots?.length && !pack.motion_slots?.length ? uiTemplate`<div class="animation-preview">
             <label>槽位 <select aria-label="夜萤动画预览槽位">${pack.animation_slots.map(slot => `<option>${escapeHtml(slot)}</option>`).join("")}</select></label>
             <button class="button button-small button-subtle" type="button" data-animation="${escapeHtml(pack.id)}">独立查看器 ↗</button>
           </div>` : ""}
@@ -679,21 +684,21 @@ function renderWorkspace() {
             <details class="pack-details">
               <summary>详情</summary>
               <div class="pack-details-body">
-                <div class="pack-card-id">${escapeHtml(sourceId || "本地来源")}</div>
-                <div class="pack-source" title="${escapeHtml(pack.source_dir)}"><span>来源：</span>${escapeHtml(pack.source_dir || "未知目录")}</div>
+                <div class="pack-card-id">${escapeHtml(sourceId || uiText("本地来源"))}</div>
+                <div class="pack-source" title="${escapeHtml(pack.source_dir)}"><span>来源：</span>${escapeHtml(pack.source_dir || uiText("未知目录"))}</div>
                 <div class="pack-info">
                   <span class="info-chip completeness-chip" title="${escapeHtml(completenessHint)}">完整度 ${escapeHtml(completenessLabel)}</span>
                   ${featureTags.map((tag) => `<span class="info-chip feature-chip">${escapeHtml(tag)}</span>`).join("")}
                   <span class="info-chip">原槽位 ${escapeHtml(slots)}</span>
-                  ${external.map((root) => `<span class="info-chip">外部 ${escapeHtml(root)}</span>`).join("")}
-                  ${warnings.length ? `<span class="info-chip warning">${warnings.length} 项共享资源提示</span>` : '<span class="info-chip">未发现共享资源提示</span>'}
+                  ${external.map((root) => uiTemplate`<span class="info-chip">外部 ${escapeHtml(root)}</span>`).join("")}
+                  ${warnings.length ? uiTemplate`<span class="info-chip warning">${warnings.length} 项共享资源提示</span>` : uiText('<span class="info-chip">未发现共享资源提示</span>')}
                 </div>
-                ${warnings.length ? `<div class="pack-warnings" title="${escapeHtml(warnings.map(warningLabel).join("\n"))}"><span>!</span><span>${escapeHtml(warningLabel(warnings[0]))}${warnings.length > 1 ? ` 等 ${warnings.length} 项` : ""}</span></div>` : ""}
-                ${external.length ? `<div class="pack-external" title="${escapeHtml(external.join(", "))}">顶层资源：${escapeHtml(external.join(", "))}</div>` : ""}
-                ${canManage ? `<div class="pack-management-row"><span>管理此来源</span><span class="pack-management-actions"><button class="button button-small button-subtle" type="button" data-rename-pack="${escapeHtml(sourceId)}" data-rename-name="${escapeHtml(pack.title || sourceId)}">重命名</button><button class="button button-small button-danger" type="button" data-remove-pack="${escapeHtml(sourceId)}" data-remove-name="${escapeHtml(pack.title || sourceId)}">移除</button></span></div>` : ""}
+                ${warnings.length ? `<div class="pack-warnings" title="${escapeHtml(warnings.map(warningLabel).join("\n"))}"><span>!</span><span>${escapeHtml(warningLabel(warnings[0]))}${warnings.length > 1 ? uiTemplate` 等 ${warnings.length} 项` : ""}</span></div>` : ""}
+                ${external.length ? uiTemplate`<div class="pack-external" title="${escapeHtml(external.join(", "))}">顶层资源：${escapeHtml(external.join(", "))}</div>` : ""}
+                ${canManage ? uiTemplate`<div class="pack-management-row"><span>管理此来源</span><span class="pack-management-actions"><button class="button button-small button-subtle" type="button" data-rename-pack="${escapeHtml(sourceId)}" data-rename-name="${escapeHtml(pack.title || sourceId)}">重命名</button><button class="button button-small button-danger" type="button" data-remove-pack="${escapeHtml(sourceId)}" data-remove-name="${escapeHtml(pack.title || sourceId)}">移除</button></span></div>` : ""}
               </div>
             </details>
-            <span class="pack-card-actions"><button class="button button-small ${pack.active ? "button-subtle" : "button-primary"}" type="button" data-activate="${escapeHtml(pack.id)}" ${pack.active ? "disabled" : ""}>${pack.active ? "已选择" : !isOfficialHero(hero) && appState.mod_heroes?.enabled === false ? "开启Mod角色并选择" : "选用此包"}</button></span>
+            <span class="pack-card-actions"><button class="button button-small ${pack.active ? "button-subtle" : "button-primary"}" type="button" data-activate="${escapeHtml(pack.id)}" ${pack.active ? "disabled" : ""}>${pack.active ? uiText("已选择") : !isOfficialHero(hero) && appState.mod_heroes?.enabled === false ? uiText("开启Mod角色并选择") : uiText("选用此包")}</button></span>
           </div>
         </div>
       </article>
@@ -765,32 +770,32 @@ function renderContentWorkspace() {
   elements.contentCategoryKicker.textContent = `${category.label.toLocaleUpperCase()} / OPTIONAL CONTENT`;
   elements.contentName.textContent = contentSourceName(source);
   elements.contentImpact.textContent = contentImpactLabel(source);
-  elements.contentSummary.textContent = source.content_summary || "请查看包内内容后选择。";
+  elements.contentSummary.textContent = source.content_summary || uiText("请查看包内内容后选择。");
   elements.contentTags.innerHTML = contentTagsMarkup(source);
   elements.contentSelectionNote.textContent = source.selection_note || "";
   elements.contentSelectionNote.hidden = !source.selection_note;
-  elements.contentRelatedHeroes.innerHTML = (source.related_heroes || []).filter((id) => appState.heroes.some((h) => h.hero === id)).map((id) => `<button class="button button-small button-subtle" type="button" data-related-hero="${escapeHtml(id)}">查看 ${escapeHtml(heroDisplayName(id))} 的完整组合 →</button>`).join("");
+  elements.contentRelatedHeroes.innerHTML = (source.related_heroes || []).filter((id) => appState.heroes.some((h) => h.hero === id)).map((id) => uiTemplate`<button class="button button-small button-subtle" type="button" data-related-hero="${escapeHtml(id)}">查看 ${escapeHtml(heroDisplayName(id))} 的完整组合 →</button>`).join("");
   elements.contentVariantBadge.textContent = variant?.label || "";
   elements.contentVariantBadge.classList.toggle("is-nsfw", variant?.label === "NSFW");
   elements.contentVariantBadge.classList.toggle("is-sfw", variant?.label === "SFW");
   elements.contentVariantBadge.classList.toggle("is-custom", Boolean(variant && !["NSFW", "SFW"].includes(variant.label)));
   elements.contentVariantBadge.hidden = !variant;
   elements.contentMeta.textContent = variant
-    ? `${String(source.id || source.path || "受管理的 DLC 内容包")} · ${variant.group}`
-    : String(source.id || source.path || "受管理的 DLC 内容包");
-  elements.contentActiveBadge.innerHTML = `<span></span>${variant ? `当前${escapeHtml(variant.label)}版本` : "已加入构建"}`;
+    ? `${String(source.id || source.path || uiText("受管理的 DLC 内容包"))} · ${variant.group}`
+    : String(source.id || source.path || uiText("受管理的 DLC 内容包"));
+  elements.contentActiveBadge.innerHTML = `<span></span>${variant ? uiTemplate`当前${escapeHtml(variant.label)}版本` : uiText("已加入构建")}`;
   elements.contentActiveBadge.hidden = !enabled;
   elements.contentToggleRow.classList.toggle("is-variant", Boolean(variant));
-  elements.contentToggleLabel.textContent = variant ? "版本选择" : "生成选项";
-  elements.contentToggleTitle.textContent = variant ? "选择此版本" : "包含在生成 Mod 中";
+  elements.contentToggleLabel.textContent = variant ? uiText("版本选择") : uiText("生成选项");
+  elements.contentToggleTitle.textContent = variant ? uiText("选择此版本") : uiText("包含在生成 Mod 中");
   elements.contentToggleHint.textContent = directDlcTarget
-    ? "选择后点击“比对并应用”，会先恢复原版再替换官方 DLC 文件。"
-    : "选择后点击“比对并应用”生效。";
-  elements.contentToggleControl.title = variant ? `选择${variant.label}版本` : "包含在生成 Mod 中";
+    ? uiText("选择后点击“比对并应用”，会先恢复原版再替换官方 DLC 文件。")
+    : uiText("选择后点击“比对并应用”生效。");
+  elements.contentToggleControl.title = variant ? uiTemplate`选择${variant.label}版本` : uiText("包含在生成 Mod 中");
   elements.contentEnabledToggle.type = variant ? "radio" : "checkbox";
   if (variant) {
     elements.contentEnabledToggle.name = `content-variant-${variant.key}`;
-    elements.contentEnabledToggle.setAttribute("aria-label", `选择${variant.label}版本`);
+    elements.contentEnabledToggle.setAttribute("aria-label", uiTemplate`选择${variant.label}版本`);
   } else {
     elements.contentEnabledToggle.removeAttribute("name");
     elements.contentEnabledToggle.removeAttribute("aria-label");
@@ -802,22 +807,22 @@ function renderContentWorkspace() {
   elements.contentSize.textContent = formatBytes(source.total_bytes);
   elements.contentRoots.innerHTML = roots.length
     ? roots.map((root) => `<span class="info-chip">${escapeHtml(root)}</span>`).join("")
-    : '<span class="info-chip">未识别顶层资源目录</span>';
+    : uiText('<span class="info-chip">未识别顶层资源目录</span>');
   elements.contentItems.innerHTML = items.length
     ? items.slice(0, 40).map((item) => `<span>${escapeHtml(item)}</span>`).join("")
-    : '<span class="content-item-empty">此包按完整目录整合</span>';
-  if (items.length > 40) elements.contentItems.insertAdjacentHTML("beforeend", `<span>另有 ${items.length - 40} 项…</span>`);
-  elements.contentPath.textContent = String(source.path || "路径未返回");
+    : uiText('<span class="content-item-empty">此包按完整目录整合</span>');
+  if (items.length > 40) elements.contentItems.insertAdjacentHTML("beforeend", uiTemplate`<span>另有 ${items.length - 40} 项…</span>`);
+  elements.contentPath.textContent = String(source.path || uiText("路径未返回"));
   elements.contentPath.title = String(source.path || "");
   elements.contentPreview.innerHTML = source.preview_url
-    ? `<img src="${escapeHtml(previewUrl(source.preview_url))}" alt="${escapeHtml(contentSourceName(source))} 预览" loading="lazy">`
+    ? uiTemplate`<img src="${escapeHtml(previewUrl(source.preview_url))}" alt="${escapeHtml(contentSourceName(source))} 预览" loading="lazy">`
     : '<span class="preview-placeholder">✦</span>';
   elements.renameContentBtn.disabled = busy;
   elements.removeContentBtn.disabled = busy;
 }
 
 function renderState(nextState, preferredHero = selectedHero, preferredContent = selectedContent) {
-  if (!appState && nextState?.mod_heroes?.enabled === false) galleryFilter = "official";
+  if (!languageView && !appState && nextState?.mod_heroes?.enabled === false) galleryFilter = "official";
   const rawHeroes = Array.isArray(nextState?.heroes) ? nextState.heroes : [];
   const heroes = rawHeroes.map((row) => {
     if (row && typeof row === "object" && !Array.isArray(row)) {
@@ -840,14 +845,16 @@ function renderState(nextState, preferredHero = selectedHero, preferredContent =
   selectedContent = contentStillExists ? preferredContent : "";
   selectedHero = selectedContent || showGallery || showContentBrowser ? "" : (stillExists ? stillExists.hero : (appState.heroes[0]?.hero || ""));
   const stats = appState.stats;
-  elements.statusText.textContent = `${stats.sources ?? 0} 个英雄来源 · ${stats.packs ?? 0} 个骨骼包 · 内容包 ${stats.content_selected ?? 0}/${stats.content_sources ?? appState.content_sources.length} 已勾选 · 基础 Mod ${stats.base_mods_available ?? 0}/${stats.base_mods ?? 0} · Python ${stats.python ?? "—"}`;
+  elements.statusText.textContent = englishUI
+    ? `Hero sources: ${stats.sources ?? 0} · Skin packs: ${stats.packs ?? 0} · Content: ${stats.content_selected ?? 0}/${stats.content_sources ?? appState.content_sources.length} · Base mods: ${stats.base_mods_available ?? 0}/${stats.base_mods ?? 0} · Python ${stats.python ?? "—"}`
+    : uiTemplate`${stats.sources ?? 0} 个英雄来源 · ${stats.packs ?? 0} 个骨骼包 · 内容包 ${stats.content_selected ?? 0}/${stats.content_sources ?? appState.content_sources.length} 已勾选 · 基础 Mod ${stats.base_mods_available ?? 0}/${stats.base_mods ?? 0} · Python ${stats.python ?? "—"}`;
   elements.outputPath.textContent = appState.output_path || "";
   elements.outputPath.title = appState.output_path || "";
   elements.openOutputBtn.disabled = !appState.output_exists || busy;
   elements.buildBtn.disabled = Boolean(appState.game_running) || busy;
   elements.recoverDeploymentBtn.hidden = !appState.pending_deployments?.length;
   elements.duplicateCount.textContent = stats.duplicate_sources ? `(${stats.duplicate_sources})` : "";
-  setConnection(true, "本地连接");
+  setConnection(true, uiText("本地连接"));
   clearError();
   renderPlayMode();
   renderHeroes();
@@ -876,7 +883,7 @@ function selectContent(sourceId) {
   renderWorkspace();
 }
 
-async function runOperation(title, path, body, successMessage, detail = "请勿关闭此页面") {
+async function runOperation(title, path, body, successMessage, detail = uiText("请勿关闭此页面")) {
   if (busy) return;
   clearError();
   setBusy(true, title, detail);
@@ -937,11 +944,11 @@ function importRecognitionSummary(result) {
   );
   const packCount = resultCount(recognition.pack_count ?? result?.pack_count, recognition.packs);
   const pieces = [];
-  if (title) pieces.push(`来源：${title}`);
-  if (refs.length) pieces.push(`英雄：${refs.map((ref) => `${ref.name} (${ref.id})`).join("、")}`);
-  pieces.push(`识别 ${skinCount} 个皮肤`);
-  if (packCount) pieces.push(`${packCount} 个骨骼包`);
-  return pieces.join(" · ") || result?.message || "皮肤已添加，目录已重新扫描";
+  if (title) pieces.push(uiTemplate`来源：${title}`);
+  if (refs.length) pieces.push(uiTemplate`英雄：${refs.map((ref) => `${ref.name} (${ref.id})`).join("、")}`);
+  pieces.push(uiTemplate`识别 ${skinCount} 个皮肤`);
+  if (packCount) pieces.push(uiTemplate`${packCount} 个骨骼包`);
+  return pieces.join(" · ") || result?.message || uiText("皮肤已添加，目录已重新扫描");
 }
 
 function importLibraryPath(result) {
@@ -962,23 +969,23 @@ function importLibraryPath(result) {
 function showImportResult(result) {
   const recognition = recognitionData(result);
   const refs = recognitionHeroes(result);
-  const title = recognition.title || recognition.name || result?.source_name || result?.source?.name || "皮肤已添加";
+  const title = recognition.title || recognition.name || result?.source_name || result?.source?.name || uiText("皮肤已添加");
   const message = typeof result?.message === "string" && result.message.trim()
     ? result.message.trim()
-    : "已复制到皮肤管理库，并完成英雄识别。";
+    : uiText("已复制到皮肤管理库，并完成英雄识别。");
   const skinCount = resultCount(
     recognition.skin_count ?? recognition.skins_count ?? result?.skin_count ?? result?.imported_skins,
     recognition.skins,
   );
   const packCount = resultCount(recognition.pack_count ?? result?.pack_count, recognition.packs);
   const path = importLibraryPath(result);
-  elements.importResultTitle.textContent = "皮肤已添加";
-  elements.importResultSourceName.textContent = `来源名称：${title}`;
+  elements.importResultTitle.textContent = uiText("皮肤已添加");
+  elements.importResultSourceName.textContent = uiTemplate`来源名称：${title}`;
   elements.importResultMessage.textContent = message;
   elements.importResultHeroCount.textContent = String(refs.length || resultCount(recognition.hero_count, null));
   elements.importResultSkinCount.textContent = String(skinCount);
   elements.importResultPackCount.textContent = String(packCount);
-  elements.importResultPath.textContent = path || "管理库路径未返回，请打开“管理皮肤库”查看";
+  elements.importResultPath.textContent = path || uiText("管理库路径未返回，请打开“管理皮肤库”查看");
   elements.importResultPath.title = path;
   elements.importResultHeroes.innerHTML = refs.length
     ? refs.map((ref) => `
@@ -987,7 +994,7 @@ function showImportResult(result) {
         <span class="result-hero-copy"><strong>${escapeHtml(ref.name)}</strong><code>${escapeHtml(ref.id)}</code></span>
       </div>
     `).join("")
-    : '<div class="empty-list">没有返回英雄识别信息，请重新扫描查看。</div>';
+    : uiText('<div class="empty-list">没有返回英雄识别信息，请重新扫描查看。</div>');
   const firstHero = recognizedHeroId(result);
   importResultHero = firstHero;
   elements.jumpImportHeroBtn.disabled = !importResultHero || !appState?.heroes?.some((row) => heroId(row).toLocaleLowerCase() === importResultHero.toLocaleLowerCase());
@@ -1063,33 +1070,33 @@ function sourcePackCount(source) {
 function renderLibrarySources() {
   const allSources = librarySources();
   const selectedHeroRow = appState?.heroes?.find((row) => heroId(row).toLocaleLowerCase() === String(selectedHero || "").toLocaleLowerCase());
-  const heroLabel = selectedHeroRow ? heroDisplayName(selectedHeroRow, selectedHero) : (selectedHero ? heroDisplayName(selectedHero) : "全部角色");
+  const heroLabel = selectedHeroRow ? heroDisplayName(selectedHeroRow, selectedHero) : (selectedHero ? heroDisplayName(selectedHero) : uiText("全部角色"));
   const sources = libraryShowAllSources || !selectedHero
     ? allSources
     : allSources.filter((source) => sourceHasHero(source, selectedHero));
-  elements.libraryHeroContext.textContent = libraryShowAllSources ? `全部角色（当前：${heroLabel}）` : heroLabel;
-  elements.libraryFilterBtn.textContent = libraryShowAllSources ? "仅显示当前角色" : "查看全部来源";
+  elements.libraryHeroContext.textContent = libraryShowAllSources ? uiTemplate`全部角色（当前：${heroLabel}）` : heroLabel;
+  elements.libraryFilterBtn.textContent = libraryShowAllSources ? uiText("仅显示当前角色") : uiText("查看全部来源");
   elements.libraryFilterBtn.setAttribute("aria-pressed", libraryShowAllSources ? "true" : "false");
-  elements.libraryPath.textContent = String(appState?.library_path || "").trim() || "未返回管理库路径";
+  elements.libraryPath.textContent = String(appState?.library_path || "").trim() || uiText("未返回管理库路径");
   elements.libraryPath.title = String(appState?.library_path || "");
   if (!sources.length) {
-    const emptyTitle = allSources.length && !libraryShowAllSources ? `${heroLabel}暂无已导入来源` : "管理库为空";
-    const emptyHint = allSources.length && !libraryShowAllSources ? "点击“查看全部来源”浏览其他角色的皮肤。" : "点击“添加 Mod”导入一个或多个 Mod、英雄或皮肤文件夹。";
+    const emptyTitle = allSources.length && !libraryShowAllSources ? uiTemplate`${heroLabel}暂无已导入来源` : uiText("管理库为空");
+    const emptyHint = allSources.length && !libraryShowAllSources ? uiText("点击“查看全部来源”浏览其他角色的皮肤。") : uiText("点击“添加 Mod”导入一个或多个 Mod、英雄或皮肤文件夹。");
     elements.libraryList.innerHTML = `<div class="library-empty"><span class="empty-emblem-small" aria-hidden="true">✦</span><strong>${escapeHtml(emptyTitle)}</strong><span>${escapeHtml(emptyHint)}</span></div>`;
     return;
   }
   elements.libraryList.innerHTML = sources.map((source) => {
     const id = String(source?.id || "");
-    const name = String(source?.name || source?.title || id || "未命名来源");
+    const name = String(source?.name || source?.title || id || uiText("未命名来源"));
     const heroes = sourceHeroes(source);
     const heroLabel = heroes.length
       ? heroes.map((ref) => `${ref.name} (${ref.id})`).join("、")
-      : "未识别英雄";
-    const path = sourcePath(source) || "路径未返回";
-    return `
+      : uiText("未识别英雄");
+    const path = sourcePath(source) || uiText("路径未返回");
+    return uiTemplate`
       <article class="library-card" data-library-source="${escapeHtml(id)}">
         <div class="library-card-heading">
-          <div class="library-card-title-wrap"><strong class="library-card-title" title="${escapeHtml(name)}">${escapeHtml(name)}</strong><code>${escapeHtml(id || "无 ID")}</code></div>
+          <div class="library-card-title-wrap"><strong class="library-card-title" title="${escapeHtml(name)}">${escapeHtml(name)}</strong><code>${escapeHtml(id || uiText("无 ID"))}</code></div>
           <span class="library-kind">管理库</span>
         </div>
         <div class="library-card-heroes"><span>英雄</span><strong>${escapeHtml(heroLabel)}</strong></div>
@@ -1119,19 +1126,19 @@ function closeLibraryDialog() {
 
 async function renameLibrarySource(sourceId, currentName) {
   if (!sourceId || busy) return;
-  const entered = window.prompt("请输入皮肤包名称（同一来源包含多个英雄时会同步更新其卡片）：", currentName || sourceId);
+  const entered = window.prompt(uiText("请输入皮肤包名称（同一来源包含多个英雄时会同步更新其卡片）："), currentName || sourceId);
   if (entered === null) return;
   const name = entered.trim();
   if (!name) {
-    toast("来源名称不能为空", "error");
+    toast(uiText("来源名称不能为空"), "error");
     return;
   }
   const result = await runOperation(
-    "正在保存来源名称…",
+    uiText("正在保存来源名称…"),
     "/api/rename-skin",
     { source_id: sourceId, name },
-    "皮肤包名称已更新",
-    "正在保存名称并刷新皮肤库",
+    uiText("皮肤包名称已更新"),
+    uiText("正在保存名称并刷新皮肤库"),
   );
   if (result) renderLibrarySources();
 }
@@ -1139,13 +1146,13 @@ async function renameLibrarySource(sourceId, currentName) {
 async function removeLibrarySource(sourceId, sourceName) {
   if (!sourceId || busy) return;
   const label = sourceName || sourceId;
-  if (!window.confirm(`确定移除“${label}”吗？\n\n这会删除皮肤管理库中的副本，但不会删除原始 Mod 文件。`)) return;
+  if (!window.confirm(uiTemplate`确定移除“${label}”吗？\n\n这会删除皮肤管理库中的副本，但不会删除原始 Mod 文件。`)) return;
   const result = await runOperation(
-    "正在移除皮肤来源…",
+    uiText("正在移除皮肤来源…"),
     "/api/remove-skin",
     { source_id: sourceId },
-    "皮肤来源已移除",
-    "正在删除管理库副本并刷新识别结果",
+    uiText("皮肤来源已移除"),
+    uiText("正在删除管理库副本并刷新识别结果"),
   );
   if (result) renderLibrarySources();
 }
@@ -1164,22 +1171,22 @@ async function toggleContentSource() {
       return;
     }
     const result = await runOperation(
-      `正在选择${variant.label}版本…`,
+      uiTemplate`正在选择${variant.label}版本…`,
       "/api/select-content",
       { source_id: selectedContent, selected: true },
-      `${variant.label}版本已选中`,
-      "正在保存内容包版本选择",
+      uiTemplate`${variant.label}版本已选中`,
+      uiText("正在保存内容包版本选择"),
     );
     if (!result) renderContentWorkspace();
     return;
   }
   const nextSelected = elements.contentEnabledToggle.checked;
   const result = await runOperation(
-    nextSelected ? "正在加入内容包…" : "正在取消内容包…",
+    nextSelected ? uiText("正在加入内容包…") : uiText("正在取消内容包…"),
     "/api/select-content",
     { source_id: selectedContent, selected: nextSelected },
-    nextSelected ? "内容包已加入下次构建" : "内容包已从下次构建移除",
-    "正在保存生成 Mod 配置",
+    nextSelected ? uiText("内容包已加入下次构建") : uiText("内容包已从下次构建移除"),
+    uiText("正在保存生成 Mod 配置"),
   );
   if (!result) {
     elements.contentEnabledToggle.checked = source.selected === true;
@@ -1189,19 +1196,19 @@ async function toggleContentSource() {
 async function renameContentSource() {
   const source = contentSources().find((item) => String(item?.id || "") === selectedContent);
   if (!source || busy) return;
-  const entered = window.prompt("请输入内容包名称：", contentSourceName(source));
+  const entered = window.prompt(uiText("请输入内容包名称："), contentSourceName(source));
   if (entered === null) return;
   const name = entered.trim();
   if (!name) {
-    toast("内容包名称不能为空", "error");
+    toast(uiText("内容包名称不能为空"), "error");
     return;
   }
   await runOperation(
-    "正在重命名内容包…",
+    uiText("正在重命名内容包…"),
     "/api/rename-content",
     { source_id: selectedContent, name },
-    "内容包名称已更新",
-    "正在更新 project.xml 并刷新目录",
+    uiText("内容包名称已更新"),
+    uiText("正在更新 project.xml 并刷新目录"),
   );
 }
 
@@ -1209,14 +1216,14 @@ async function removeContentSource() {
   const source = contentSources().find((item) => String(item?.id || "") === selectedContent);
   if (!source || busy) return;
   const label = contentSourceName(source);
-  if (!window.confirm(`确定移除“${label}”吗？\n\n内容会移入整合器的 .trash，可从磁盘恢复；原始下载位置不会被修改。`)) return;
+  if (!window.confirm(uiTemplate`确定移除“${label}”吗？\n\n内容会移入整合器的 .trash，可从磁盘恢复；原始下载位置不会被修改。`)) return;
   const removedId = selectedContent;
   const result = await runOperation(
-    "正在移除内容包…",
+    uiText("正在移除内容包…"),
     "/api/remove-content",
     { source_id: removedId },
-    "内容包已移入回收目录",
-    "正在清理构建选择并刷新内容库",
+    uiText("内容包已移入回收目录"),
+    uiText("正在清理构建选择并刷新内容库"),
   );
   if (result && selectedContent === removedId) {
     selectedContent = "";
@@ -1228,11 +1235,11 @@ async function removeContentSource() {
 
 async function importSkin() {
   const result = await runOperation(
-    "正在等待选择皮肤…",
+    uiText("正在等待选择皮肤…"),
     "/api/import-skin",
     {},
     false,
-    "接下来会弹出文件夹选择窗口，请选择解压后的 Mod、英雄或皮肤文件夹",
+    uiText("接下来会弹出文件夹选择窗口，请选择解压后的 Mod、英雄或皮肤文件夹"),
   );
   if (result) showImportResult(result);
 }
@@ -1333,12 +1340,12 @@ function batchTitle(row) {
   const sourcePath = batchSourcePath(row);
   const title = recognition.title || recognition.name || payload.source_name || payload.title || payload.name;
   if (title && String(title).trim()) return String(title).trim();
-  return sourcePath.split(/[\\/]/).filter(Boolean).pop() || "未命名来源";
+  return sourcePath.split(/[\\/]/).filter(Boolean).pop() || uiText("未命名来源");
 }
 
 function batchError(row) {
   const payload = batchRowPayload(row);
-  return String(batchValue(row, ["error", "reason", "message"], payload.error || "导入失败") || "导入失败").trim();
+  return String(batchValue(row, ["error", "reason", "message"], payload.error || uiText("导入失败")) || uiText("导入失败")).trim();
 }
 
 function batchCounts(result, rows) {
@@ -1357,7 +1364,7 @@ function renderBatchImportItem(row, succeeded) {
   const recognitionKind = String(recognition.kind || recognition.type || payload.kind || "").toLocaleLowerCase();
   const isContent = recognitionKind === "content" || Boolean(recognition.category || recognition.category_label);
   const contentSourceId = String(recognition.source_id || payload.source_id || payload.source?.id || "");
-  const categoryLabel = String(recognition.category_label || payload.category_label || "普通内容包");
+  const categoryLabel = String(recognition.category_label || payload.category_label || uiText("普通内容包"));
   const roots = Array.isArray(recognition.roots) ? recognition.roots : (Array.isArray(payload.roots) ? payload.roots : []);
   const fileCount = Number(recognition.file_count ?? payload.file_count ?? 0) || 0;
   const skinCount = resultCount(
@@ -1366,23 +1373,23 @@ function renderBatchImportItem(row, succeeded) {
   );
   const packCount = resultCount(recognition.pack_count ?? payload.pack_count, recognition.packs);
   const sourceLine = sourcePath
-    ? `<div class="batch-import-result-source" title="${escapeHtml(sourcePath)}"><span>来源：</span>${escapeHtml(sourcePath)}</div>`
+    ? uiTemplate`<div class="batch-import-result-source" title="${escapeHtml(sourcePath)}"><span>来源：</span>${escapeHtml(sourcePath)}</div>`
     : "";
   const heroLine = isContent
-    ? `<div class="batch-import-result-heroes"><button class="batch-import-result-hero" type="button" data-batch-content="${escapeHtml(contentSourceId)}"${contentSourceId ? "" : " disabled"} title="定位到此内容包"><strong>${escapeHtml(categoryLabel)}</strong><code>${escapeHtml(contentSourceId || "内容包")}</code></button></div>`
+    ? uiTemplate`<div class="batch-import-result-heroes"><button class="batch-import-result-hero" type="button" data-batch-content="${escapeHtml(contentSourceId)}"${contentSourceId ? "" : " disabled"} title="定位到此内容包"><strong>${escapeHtml(categoryLabel)}</strong><code>${escapeHtml(contentSourceId || uiText("内容包"))}</code></button></div>`
     : refs.length
     ? `<div class="batch-import-result-heroes">${refs.map((ref) => {
       const known = appState?.heroes?.some((hero) => heroId(hero).toLocaleLowerCase() === ref.id.toLocaleLowerCase());
-      return `<button class="batch-import-result-hero" type="button" data-batch-hero="${escapeHtml(ref.id)}"${known ? "" : " disabled"} title="${known ? "定位到该英雄" : "当前状态中未找到该英雄"}><strong>${escapeHtml(ref.name)}</strong><code>${escapeHtml(ref.id)}</code></button>`;
+      return `<button class="batch-import-result-hero" type="button" data-batch-hero="${escapeHtml(ref.id)}"${known ? "" : " disabled"} title="${known ? uiText("定位到该英雄") : uiText("当前状态中未找到该英雄")}><strong>${escapeHtml(ref.name)}</strong><code>${escapeHtml(ref.id)}</code></button>`;
     }).join("")}</div>`
-    : '<div class="batch-import-result-heroes"><span class="batch-import-result-error"><span>英雄：</span>未返回识别信息</span></div>';
+    : uiText('<div class="batch-import-result-heroes"><span class="batch-import-result-error"><span>英雄：</span>未返回识别信息</span></div>');
   const detailsLine = isContent
-    ? `<div class="batch-import-result-source"><span>识别：</span>${escapeHtml(fileCount)} 个文件${roots.length ? ` · ${escapeHtml(roots.join(", "))}` : ""}</div>`
+    ? uiTemplate`<div class="batch-import-result-source"><span>识别：</span>${escapeHtml(fileCount)} 个文件${roots.length ? ` · ${escapeHtml(roots.join(", "))}` : ""}</div>`
     : (skinCount || packCount)
-    ? `<div class="batch-import-result-source"><span>识别：</span>${skinCount} 个皮肤${packCount ? ` · ${packCount} 个骨骼包` : ""}</div>`
+    ? uiTemplate`<div class="batch-import-result-source"><span>识别：</span>${skinCount} 个皮肤${packCount ? uiTemplate` · ${packCount} 个骨骼包` : ""}</div>`
     : "";
   if (!succeeded) {
-    return `
+    return uiTemplate`
       <article class="batch-import-result-item is-failure">
         <div class="batch-import-result-heading"><strong class="batch-import-result-title" title="${escapeHtml(batchTitle(row))}">${escapeHtml(batchTitle(row))}</strong><span class="batch-import-result-status">失败</span></div>
         ${sourceLine}
@@ -1390,13 +1397,13 @@ function renderBatchImportItem(row, succeeded) {
       </article>
     `;
   }
-  return `
+  return uiTemplate`
     <article class="batch-import-result-item">
       <div class="batch-import-result-heading"><strong class="batch-import-result-title" title="${escapeHtml(batchTitle(row))}">${escapeHtml(batchTitle(row))}</strong><span class="batch-import-result-status">成功</span></div>
       ${sourceLine}
       ${heroLine}
       ${detailsLine}
-      <div class="batch-import-result-path" title="${escapeHtml(savePath)}"><span>保存：</span>${escapeHtml(savePath || "管理库路径未返回")}</div>
+      <div class="batch-import-result-path" title="${escapeHtml(savePath)}"><span>保存：</span>${escapeHtml(savePath || uiText("管理库路径未返回"))}</div>
     </article>
   `;
 }
@@ -1407,12 +1414,12 @@ function showBatchImportResults(result) {
   elements.batchImportSuccessCount.textContent = String(counts.success);
   elements.batchImportFailureCount.textContent = String(counts.failure);
   elements.batchImportTotalCount.textContent = String(counts.total);
-  elements.batchImportResultMessage.textContent = result?.message || `已处理 ${counts.total} 个来源，成功 ${counts.success} 个${counts.failure ? `，失败 ${counts.failure} 个` : ""}。`;
+  elements.batchImportResultMessage.textContent = result?.message || uiTemplate`已处理 ${counts.total} 个来源，成功 ${counts.success} 个${counts.failure ? uiTemplate`，失败 ${counts.failure} 个` : ""}。`;
   const items = [
     ...rows.successes.map((row) => renderBatchImportItem(row, true)),
     ...rows.failures.map((row) => renderBatchImportItem(row, false)),
   ];
-  elements.batchImportResultList.innerHTML = items.join("") || '<div class="batch-import-result-empty">接口没有返回逐项结果，请打开“管理皮肤库”或重新扫描确认。</div>';
+  elements.batchImportResultList.innerHTML = items.join("") || uiText('<div class="batch-import-result-empty">接口没有返回逐项结果，请打开“管理皮肤库”或重新扫描确认。</div>');
   elements.batchImportResultBackdrop.hidden = false;
 }
 
@@ -1422,48 +1429,48 @@ function closeBatchImportResults() {
 
 async function importMods() {
   const result = await runOperation(
-    "正在等待选择 Mod…",
+    uiText("正在等待选择 Mod…"),
     "/api/import-mods",
     {},
     false,
-    "在文件夹窗口选择要导入的一个或多个 Mod 文件夹",
+    uiText("在文件夹窗口选择要导入的一个或多个 Mod 文件夹"),
   );
   if (result) showBatchImportResults(result);
 }
 
 async function openStandaloneMotion(packId, slot) {
-  const result = await runOperation("正在准备动画…", "/api/animation-preview",
-    { pack_id: packId, slot }, false, "正在打开 Java 查看器");
+  const result = await runOperation(uiText("正在准备动画…"), "/api/animation-preview",
+    { pack_id: packId, slot }, false, uiText("正在打开 Java 查看器"));
   if (result) toast(result.message, "success");
 }
 
 async function activatePack(packId) {
   selectedPack = packId;
-  await runOperation("正在保存骨骼选择…", "/api/select-pack", { hero: selectedHero, pack_id: packId }, "选择已保存，请比对并应用");
+  await runOperation(uiText("正在保存骨骼选择…"), "/api/select-pack", { hero: selectedHero, pack_id: packId }, uiText("选择已保存，请比对并应用"));
 }
 
 async function deactivateHero() {
   if (!selectedHero) return;
-  await runOperation("正在保存停用选择…", "/api/deselect-pack", { hero: selectedHero }, "停用选择已保存，请比对并应用");
+  await runOperation(uiText("正在保存停用选择…"), "/api/deselect-pack", { hero: selectedHero }, uiText("停用选择已保存，请比对并应用"));
 }
 
 async function openBuildDialog() {
   if (!appState) return;
   if (appState.game_running) {
-    showError("检测到 Darkest Dungeon 正在运行。请完全退出游戏并重新扫描状态后再构建。");
+    showError(uiText("检测到 Darkest Dungeon 正在运行。请完全退出游戏并重新扫描状态后再构建。"));
     return;
   }
-  const result = await runOperation("正在比对所选 Mod…", "/api/deployment-prepare", {}, false,
-    "正在准备文件并比对更改，完成后可查看并应用");
+  const result = await runOperation(uiText("正在比对所选 Mod…"), "/api/deployment-prepare", {}, false,
+    uiText("正在准备文件并比对更改，完成后可查看并应用"));
   if (!result) return;
   deploymentPlanId = result.plan.id;
   elements.deploymentChanges.innerHTML = result.plan.entries.map((entry) => {
     const diff = entry.differences;
-    const names = [["新增", diff.added], ["替换", diff.changed], ["移除旧文件", diff.removed]];
+    const names = [[uiText("新增"), diff.added], [uiText("替换"), diff.changed], [uiText("移除旧文件"), diff.removed]];
     const details = names.map(([label, files]) => files.length
-      ? `<h4>${label} · ${files.length}</h4><ul>${files.slice(0, 100).map((name) => `<li>${escapeHtml(name)}</li>`).join("")}</ul>${files.length > 100 ? `<p>另有 ${files.length - 100} 项，完整清单保存在操作记录中。</p>` : ""}`
+      ? `<h4>${label} · ${files.length}</h4><ul>${files.slice(0, 100).map((name) => `<li>${escapeHtml(name)}</li>`).join("")}</ul>${files.length > 100 ? uiTemplate`<p>另有 ${files.length - 100} 项，完整清单保存在操作记录中。</p>` : ""}`
       : "").join("");
-    return `<details><summary>${escapeHtml(OFFICIAL_HERO_NAMES[entry.label] || entry.label)} · ${escapeHtml(entry.action)}<br><small>新增 ${diff.added.length} · 替换 ${diff.changed.length} · 移除 ${diff.removed.length} · 相同 ${diff.unchanged}</small></summary>${details || "<p>文件内容相同</p>"}</details>`;
+    return uiTemplate`<details><summary>${escapeHtml(OFFICIAL_HERO_NAMES[entry.label] || entry.label)} · ${escapeHtml(entry.action)}<br><small>新增 ${diff.added.length} · 替换 ${diff.changed.length} · 移除 ${diff.removed.length} · 相同 ${diff.unchanged}</small></summary>${details || uiText("<p>文件内容相同</p>")}</details>`;
   }).join("");
   elements.summaryHeroCount.textContent = String(appState.stats.active);
   elements.summaryContentCount.textContent = String(appState.stats.content_selected ?? 0);
@@ -1471,7 +1478,7 @@ async function openBuildDialog() {
   const baseWarnings = Array.isArray(appState.base_mods?.warnings) ? appState.base_mods.warnings : [];
   const missingBaseMods = Array.isArray(appState.base_mods?.missing) ? appState.base_mods.missing : [];
   const warningMessages = baseWarnings.map((item) => item?.message || String(item)).filter(Boolean);
-  if (missingBaseMods.length) warningMessages.push(`缺少 ${missingBaseMods.length} 个基础 Mod，构建清单会记录但不会中断。`);
+  if (missingBaseMods.length) warningMessages.push(uiTemplate`缺少 ${missingBaseMods.length} 个基础 Mod，构建清单会记录但不会中断。`);
   elements.summaryBaseWarning.hidden = warningMessages.length === 0;
   elements.summaryBaseWarning.querySelector("span:last-child").textContent = warningMessages.join(" ");
   elements.summaryOutput.textContent = appState.output_path;
@@ -1492,7 +1499,7 @@ async function buildMod() {
   if (!id) return;
   deploymentPlanId = "";
   closeBuildDialog();
-  await runOperation("正在应用所选 Mod…", "/api/deployment-apply", { id }, "所选 Mod 已应用");
+  await runOperation(uiText("正在应用所选 Mod…"), "/api/deployment-apply", { id }, uiText("所选 Mod 已应用"));
 }
 
 let environmentState;
@@ -1504,19 +1511,24 @@ function firstPreviewPack() {
   return null;
 }
 
+function environmentDetail(detail) {
+  if (!englishUI) return detail;
+  return String(detail || "").split(/(?<=。)\s*/).map(displayMessage).join(" ");
+}
+
 function displayEnvironment(report) {
   environmentState = report;
-  const rows = [{label:"游戏目录", ok:report.game_ready,
-    detail:report.game_root || "请选择 Steam 安装目录中的 DarkestDungeon 文件夹。"}, ...report.checks];
+  const rows = [{label:uiText("游戏目录"), ok:report.game_ready,
+    detail:report.game_root || uiText("请选择 Steam 安装目录中的 DarkestDungeon 文件夹。")}, ...report.checks];
   document.getElementById("environmentChecks").innerHTML = rows.map(row =>
-    `<li><span class="check-status${row.ok ? "" : " missing"}">${row.ok ? "✓ 可用" : "待处理"}</span><div><strong>${escapeHtml(row.label)}</strong><small>${escapeHtml(row.detail)}</small></div></li>`
+    `<li><span class="check-status${row.ok ? "" : " missing"}">${row.ok ? uiText("✓ 可用") : uiText("待处理")}</span><div><strong>${escapeHtml(row.label)}</strong><small>${escapeHtml(row.detail === report.game_root ? row.detail : environmentDetail(row.detail))}</small></div></li>`
   ).join("");
   document.body.classList.toggle("needs-game", !report.game_ready);
   document.getElementById("chooseGame").hidden = report.game_ready;
   const pack = firstPreviewPack();
   document.getElementById("firstPreview").hidden = !report.preview_ready || (!pack && !report.sample_available);
   document.getElementById("firstPreviewName").textContent = report.preview_ready
-    ? (pack?.pack.title || (report.sample_available ? "原版十字军 · A 槽" : "未找到十字军 A 槽。请通过 Steam 验证游戏文件，或导入英雄皮肤。")) : "";
+    ? (pack?.pack.title || (report.sample_available ? uiText("原版十字军 · A 槽") : uiText("未找到十字军 A 槽。请通过 Steam 验证游戏文件，或导入英雄皮肤。"))) : "";
 }
 
 document.getElementById("environmentRefresh").addEventListener("click", async event => {
@@ -1540,25 +1552,25 @@ document.getElementById("firstPreview").addEventListener("click", () => {
   if (first) {
     selectHero(first.hero, first.pack.id);
   } else {
-    motionPreview.select({id:"original:crusader", title:"原版十字军", motion_slots:["A"]},
+    motionPreview.select({id:"original:crusader", title:uiText("原版十字军"), motion_slots:["A"]},
       document.getElementById("firstPreviewPlayer"));
   }
 });
 
 async function loadInitialState() {
   if (!token) {
-    showError("启动链接缺少安全令牌，请通过管理器启动器重新打开管理器。");
+    showError(uiText("启动链接缺少安全令牌，请通过管理器启动器重新打开管理器。"));
     return;
   }
-  setBusy(true, "正在读取已安装 Mod…", "首次载入可能需要几秒");
+  setBusy(true, uiText("正在读取已安装 Mod…"), uiText("首次载入可能需要几秒"));
   try {
     const env = await api("/api/environment");
-    if (env.first_launch || !env.game_ready) utilityPage = "tools";
+    if (!env.game_ready || (env.first_launch && !languageView)) utilityPage = "tools";
     displayEnvironment(env);
     if (env.game_ready) renderState(await api("/api/state"));
     else {
       renderWorkspace();
-      setConnection(true, "本地连接");
+      setConnection(true, uiText("本地连接"));
       clearError();
     }
     displayEnvironment(env);
@@ -1601,7 +1613,7 @@ elements.galleryFilters.addEventListener("click", (event) => {
   if (button) { galleryFilter = button.dataset.galleryFilter; renderGallery(); }
 });
 elements.modHeroesToggle.addEventListener("click", async () => {
-  const result = await runOperation("正在保存职业模式…", "/api/mod-heroes/toggle", { enabled: appState?.mod_heroes?.enabled === false }, "职业模式已保存，请比对并应用");
+  const result = await runOperation(uiText("正在保存职业模式…"), "/api/mod-heroes/toggle", { enabled: appState?.mod_heroes?.enabled === false }, uiText("职业模式已保存，请比对并应用"));
   if (result) {
     showContentBrowser = false;
     showGallery = true;
@@ -1612,10 +1624,10 @@ elements.modHeroesToggle.addEventListener("click", async () => {
     renderWorkspace();
   }
 });
-elements.modHeroPreset.addEventListener("change", () => runOperation("正在选择角色预设…", "/api/mod-heroes/preset", { preset_id: elements.modHeroPreset.value }, "预设已选择，请比对并应用"));
+elements.modHeroPreset.addEventListener("change", () => runOperation(uiText("正在选择角色预设…"), "/api/mod-heroes/preset", { preset_id: elements.modHeroPreset.value }, uiText("预设已选择，请比对并应用")));
 elements.saveModHeroPresetBtn.addEventListener("click", () => {
-  const name = window.prompt("给这套Mod角色组合起个名字：", "我的Mod角色组合");
-  if (name !== null) runOperation("正在保存角色预设…", "/api/mod-heroes/save-preset", { name }, "角色预设已保存");
+  const name = window.prompt(uiText("给这套Mod角色组合起个名字："), uiText("我的Mod角色组合"));
+  if (name !== null) runOperation(uiText("正在保存角色预设…"), "/api/mod-heroes/save-preset", { name }, uiText("角色预设已保存"));
 });
 elements.clearSearchBtn.addEventListener("click", () => {
   elements.heroSearch.value = "";
@@ -1625,7 +1637,7 @@ elements.clearSearchBtn.addEventListener("click", () => {
 elements.dismissErrorBtn.addEventListener("click", clearError);
 elements.importSkinBtn.addEventListener("click", importMods);
 elements.manageLibraryBtn.addEventListener("click", openLibraryDialog);
-elements.rescanBtn.addEventListener("click", () => runOperation("正在重新扫描 Mod…", "/api/scan", {}, "扫描完成"));
+elements.rescanBtn.addEventListener("click", () => runOperation(uiText("正在重新扫描 Mod…"), "/api/scan", {}, uiText("扫描完成")));
 elements.deactivateBtn.addEventListener("click", deactivateHero);
 elements.buildBtn.addEventListener("click", openBuildDialog);
 elements.showDuplicatesToggle.addEventListener("change", () => {
@@ -1633,7 +1645,7 @@ elements.showDuplicatesToggle.addEventListener("change", () => {
   renderHeroes();
   renderWorkspace();
 });
-elements.recoverDeploymentBtn.addEventListener("click", () => runOperation("正在恢复中断操作…", "/api/deployment-recover", {}, "已恢复操作前的文件"));
+elements.recoverDeploymentBtn.addEventListener("click", () => runOperation(uiText("正在恢复中断操作…"), "/api/deployment-recover", {}, uiText("已恢复操作前的文件")));
 elements.closeModalBtn.addEventListener("click", closeBuildDialog);
 elements.cancelBuildBtn.addEventListener("click", closeBuildDialog);
 elements.confirmBuildBtn.addEventListener("click", buildMod);
@@ -1685,7 +1697,7 @@ elements.contentBrowserGrid.addEventListener("click", (event) => {
 elements.contentBrowserGrid.addEventListener("change", async (event) => {
   const control = event.target.closest("[data-content-toggle]");
   if (!control || control.disabled || busy) return;
-  await runOperation("正在保存内容选择…", "/api/select-content", { source_id: control.dataset.contentToggle, selected: control.checked }, "选择已保存，请比对并应用");
+  await runOperation(uiText("正在保存内容选择…"), "/api/select-content", { source_id: control.dataset.contentToggle, selected: control.checked }, uiText("选择已保存，请比对并应用"));
   renderWorkspace();
 });
 elements.contentRelatedHeroes.addEventListener("click", (event) => {
@@ -1694,12 +1706,12 @@ elements.contentRelatedHeroes.addEventListener("click", (event) => {
 });
 elements.renameContentBtn.addEventListener("click", renameContentSource);
 elements.removeContentBtn.addEventListener("click", removeContentSource);
-elements.openOutputBtn.addEventListener("click", () => runOperation("正在打开输出目录…", "/api/open-output", {}, "已打开输出目录"));
+elements.openOutputBtn.addEventListener("click", () => runOperation(uiText("正在打开输出目录…"), "/api/open-output", {}, uiText("已打开输出目录")));
 elements.quitBtn.addEventListener("click", async () => {
-  if (!window.confirm("退出本地皮肤管理器？当前配置已经保存在磁盘中。")) return;
+  if (!window.confirm(uiText("退出本地皮肤管理器？当前配置已经保存在磁盘中。"))) return;
   try {
     const result = await api("/api/quit", { method: "POST", body: {} });
-    document.body.innerHTML = `<main class="shutdown-screen"><div><h1>管理器已退出</h1><p>${escapeHtml(result.message)}</p></div></main>`;
+    document.body.innerHTML = uiTemplate`<main class="shutdown-screen"><div><h1>管理器已退出</h1><p>${escapeHtml(result.message)}</p></div></main>`;
   } catch (error) {
     showError(error.message);
   }
@@ -1712,4 +1724,22 @@ document.addEventListener("keydown", (event) => {
   else if (!elements.libraryBackdrop.hidden) closeLibraryDialog();
 });
 
+languageSwitch.addEventListener("click", () => {
+  if (busy) return;
+  const locale = englishUI ? "zh" : "en";
+  document.cookie = `dd_workshop_lang=${locale}; Path=/; Max-Age=31536000; SameSite=Strict`;
+  history.replaceState({languageView: {utilityPage, showGallery, showContentBrowser, selectedHero,
+    selectedPack, selectedContent, galleryFilter, contentCategoryFilter, filter: elements.contentFilter.value,
+    query: elements.heroSearch.value, duplicates: elements.showDuplicatesToggle.checked,
+    motionSlot: document.getElementById("motionSlot").value, motionAction: document.getElementById("motionAction").value}}, "");
+  location.reload();
+});
+
+if (languageView) {
+  ({utilityPage, showGallery, showContentBrowser, selectedHero, selectedPack, selectedContent,
+    galleryFilter, contentCategoryFilter} = languageView);
+  elements.heroSearch.value = languageView.query;
+  elements.contentFilter.value = languageView.filter;
+  elements.showDuplicatesToggle.checked = languageView.duplicates;
+}
 loadInitialState();

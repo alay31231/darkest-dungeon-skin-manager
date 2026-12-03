@@ -31,10 +31,12 @@ def game_running():
                csv.reader(result.stdout.decode("oem", errors="replace").splitlines()))
 
 
-def folders(prompt, multiple):
+def folders(prompt, multiple, *, english=False):
+    if english:
+        prompt = "Choose mod folders" if multiple else "Choose a folder"
     # Run Tk's event loop on the main thread of its own short-lived process.
     result = subprocess.run(
-        [sys.executable, "-X", "utf8", "-B", __file__, prompt, "many" if multiple else "one"],
+        [sys.executable, "-X", "utf8", "-B", __file__, prompt, "many" if multiple else "one", "en" if english else "zh"],
         capture_output=True, encoding="utf-8", check=True,
     )
     return [Path(item) for item in json.loads(result.stdout)]
@@ -84,7 +86,8 @@ if __name__ == "__main__":
             break
         selected.append(item)
         if sys.argv[2] != "many" or len(selected) >= 100 or not messagebox.askyesno(
-            "添加 Mod", "已选好这个文件夹。还要添加另一个吗？", parent=window
+            "Add mods" if sys.argv[3] == "en" else "添加 Mod",
+            "Add another folder?" if sys.argv[3] == "en" else "已选好这个文件夹。还要添加另一个吗？", parent=window
         ):
             break
     window.destroy()

@@ -2672,3 +2672,18 @@ button.pack-preview span {
 #firstPreviewName { font-size: 12px; color: var(--text-muted); }
 #firstPreviewPlayer:not(:empty) { margin-top: 12px; max-width: 720px; }
 .needs-game .rail-tab:not(#toolsPageBtn), .needs-game .top-actions, .needs-game #toolsPage > :not(#environmentPanel):not(h2), .needs-game .statusbar { display: none; }
+
+.project-link { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; padding: 6px 8px; color: var(--text-soft); font-size: 13px; text-decoration: none; }
+.project-link:hover, .project-link:focus-visible { color: var(--accent); }
+.statusbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) auto; align-items: center; gap: 8px; }
+.statusbar .output-path { max-width: 32vw; }
+.language-switch { grid-column: 3; min-width: 48px; min-height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text-soft); font: inherit; font-size: 13px; cursor: pointer; }
+.language-switch:hover, .language-switch:focus-visible { color: var(--accent); border-color: var(--accent); }
+.needs-game .statusbar { display: grid; }
+.needs-game .statusbar > span { visibility: hidden; }
+@media (max-width: 860px) {
+  .project-link span, .statusbar .output-path { display: none; }
+}
+@media (max-width: 700px) {
+  .statusbar { position: sticky; bottom: 0; background: var(--bg, #171820); z-index: 3; }
+}

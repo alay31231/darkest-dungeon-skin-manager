@@ -8,13 +8,14 @@
 @property (strong) NSTask *service;
 @property (strong) NSURL *address;
 @property BOOL closing;
+@property BOOL english;
 @end
 
 @implementation DesktopWindow
 - (void)notice:(NSString *)text {
     NSAlert *alert = [[NSAlert alloc] init];
     alert.messageText = text;
-    [alert addButtonWithTitle:@"好"];
+    [alert addButtonWithTitle:self.english ? @"OK" : @"好"];
     [alert runModal];
 }
 
@@ -98,8 +99,29 @@
     });
 }
 
+- (void)webView:(WKWebView *)web didFinishNavigation:(WKNavigation *)navigation {
+    if (!self.address || ![web.URL.host isEqualToString:self.address.host]) return;
+    [web evaluateJavaScript:@"document.documentElement.lang" completionHandler:^(id value, NSError *error) {
+        if (error || ![value isKindOfClass:NSString.class]) return;
+        self.english = [value isEqualToString:@"en"];
+        self.window.title = self.english ? @"Darkest Dungeon · Mod Manager" : @"暗黑地牢 · Mod 整合器";
+        NSMenuItem *appItem = [NSApp.mainMenu itemAtIndex:0];
+        [appItem.submenu itemAtIndex:0].title = self.english ? @"Quit Dungeon Workshop" : @"退出地牢工坊";
+        NSMenuItem *edit = [NSApp.mainMenu itemAtIndex:1];
+        edit.title = self.english ? @"Edit" : @"编辑";
+        NSArray *labels = self.english ? @[@"Cut", @"Copy", @"Paste", @"Select All"] : @[@"剪切", @"复制", @"粘贴", @"全选"];
+        for (NSInteger i = 0; i < (NSInteger)labels.count; i++) [edit.submenu itemAtIndex:i].title = labels[i];
+    }];
+}
+
 - (void)webView:(WKWebView *)web decidePolicyForNavigationAction:(WKNavigationAction *)action decisionHandler:(void (^)(WKNavigationActionPolicy))reply {
     NSURL *url = action.request.URL;
+    if (action.navigationType == WKNavigationTypeLinkActivated &&
+        [url.absoluteString isEqualToString:@"https://github.com/alay31231/darkest-dungeon-skin-manager"]) {
+        [NSWorkspace.sharedWorkspace openURL:url];
+        reply(WKNavigationActionPolicyCancel);
+        return;
+    }
     BOOL local = [url.scheme isEqual:self.address.scheme] && [url.host isEqual:self.address.host] && [url.port isEqual:self.address.port];
     reply(local || [url.absoluteString isEqualToString:@"about:blank"] ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel);
 }
@@ -107,8 +129,8 @@
 - (void)webView:(WKWebView *)web runJavaScriptConfirmPanelWithMessage:(NSString *)text initiatedByFrame:(WKFrameInfo *)frame completionHandler:(void (^)(BOOL))reply {
     NSAlert *alert = [[NSAlert alloc] init];
     alert.messageText = text;
-    [alert addButtonWithTitle:@"确认"];
-    [alert addButtonWithTitle:@"取消"];
+    [alert addButtonWithTitle:self.english ? @"Confirm" : @"确认"];
+    [alert addButtonWithTitle:self.english ? @"Cancel" : @"取消"];
     reply([alert runModal] == NSAlertFirstButtonReturn);
 }
 - (void)webView:(WKWebView *)web runJavaScriptTextInputPanelWithPrompt:(NSString *)prompt defaultText:(NSString *)value initiatedByFrame:(WKFrameInfo *)frame completionHandler:(void (^)(NSString *))reply {
@@ -118,8 +140,8 @@
     field.stringValue = value ?: @"";
     alert.accessoryView = field;
     alert.window.initialFirstResponder = field;
-    [alert addButtonWithTitle:@"保存"];
-    [alert addButtonWithTitle:@"取消"];
+    [alert addButtonWithTitle:self.english ? @"Save" : @"保存"];
+    [alert addButtonWithTitle:self.english ? @"Cancel" : @"取消"];
     reply([alert runModal] == NSAlertFirstButtonReturn ? field.stringValue : nil);
 }
 - (BOOL)windowShouldClose:(NSWindow *)window {

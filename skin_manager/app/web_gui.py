@@ -8,6 +8,7 @@ and builder from :mod:`skin_manager.skin_manager`.
 from __future__ import annotations
 
 import argparse
+from contextvars import ContextVar
 import json
 import mimetypes
 import os
@@ -134,12 +135,15 @@ def _json_safe(value: Any) -> Any:
 def _windows_folders(prompt, multiple):
     from . import windows
     try:
-        selected = windows.folders(prompt, multiple)
+        selected = windows.folders(prompt, multiple, english=_picker_english.get())
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         raise SkinManagerError("无法打开文件夹选择器，请确认已安装带 Tcl/Tk 的完整版 Python。") from error
     if not selected:
         raise SkinManagerError("已取消选择")
     return selected
+
+
+_picker_english = ContextVar("picker_english", default=False)
 
 
 def choose_import_folder(*, game=False) -> Path:
@@ -150,6 +154,8 @@ def choose_import_folder(*, game=False) -> Path:
     if sys.platform != "darwin":
         raise SkinManagerError("自动选择文件夹仅支持 macOS；API 测试或其他平台请在请求中传入 path")
     prompt = "选择 Steam 的 DarkestDungeon 游戏文件夹" if game else "选择要导入的 Mod、英雄目录或皮肤目录"
+    if _picker_english.get():
+        prompt = "Choose your DarkestDungeon game folder" if game else "Choose a mod, hero or skin folder"
     script = f'POSIX path of (choose folder with prompt "{prompt}")'
     try:
         result = subprocess.run(
@@ -194,6 +200,8 @@ repeat with chosenFolder in chosenFolders
 end repeat
 return pathLines
 '''
+    if _picker_english.get():
+        script = script.replace("选择一个或多个 Mod 文件夹（可按住 Command 或 Shift 多选）", "Choose mod folders (hold Command or Shift for multiple folders)")
     try:
         result = subprocess.run(
             ["/usr/bin/osascript", "-e", script],
@@ -1185,7 +1193,7 @@ class SkinManagerHandler(BaseHTTPRequestHandler):
         if route == "/":
             self._send_file(WEB_DIR / "index.html", "text/html; charset=utf-8")
             return
-        if route in {"/styles.css", "/app.js", "/motion.js"}:
+        if route in {"/styles.css", "/app.js", "/motion.js", "/i18n.js"}:
             self._send_file(WEB_DIR / route.lstrip("/"))
             return
         if route.startswith("/api/") and not self._authorized():
@@ -1246,6 +1254,7 @@ class SkinManagerHandler(BaseHTTPRequestHandler):
         if not lock.acquire(blocking=False):
             self._send_json(HTTPStatus.CONFLICT, {"error": "另一个操作正在进行，请稍候。"})
             return
+        language_token = _picker_english.set(self.headers.get("Accept-Language", "").lower().startswith("en"))
         try:
             if parsed.path == "/api/quit":
                 self._send_json(HTTPStatus.OK, {"message": "管理器已退出，可以关闭此页面。"})
@@ -1343,6 +1352,7 @@ class SkinManagerHandler(BaseHTTPRequestHandler):
         except Exception as exc:  # user-facing local API boundary
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
         finally:
+            _picker_english.reset(language_token)
             lock.release()
 
 

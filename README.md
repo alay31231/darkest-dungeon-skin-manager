@@ -12,11 +12,13 @@
 
 演示皮肤为 ZIMIK 的《Abomination Skin》。你可以在管理器里预览自己安装的皮肤，下载包只提供管理器及配套文档。
 
+界面支持简体中文和英文。点窗口右下角的 **EN / 中文** 可以切换语言；右上方的 **GitHub** 会打开项目主页。
+
 Windows 移植测试版的启动方法和实机验收范围见 [Windows 说明](WINDOWS.md)。
 
 ## 首次使用
 
-1. 解压 `darkest-dungeon-skin-manager-0.1.1-beta-macos.zip`，保留整个文件夹。在 macOS 13 或更高版本上，安装 Python 3.9 或更新版本，推荐 Python 3.12。
+1. 解压下载的 macOS ZIP，保留整个文件夹。在 macOS 13 或更高版本上，安装 Python 3.9 或更新版本，推荐 Python 3.12。
 2. 双击 `skin_manager/Darkest Dungeon Skin Manager.app`。若系统限制运行本地签名的测试版，可使用同目录的 `启动皮肤管理器.command` 打开浏览器界面，或按下文从源码构建窗口。
 3. 首次进入「资料管理 → 环境检测」。管理器会查找本机 Steam 游戏库；手动选择时，选中 `steamapps/common/DarkestDungeon`。按检测结果配置动画依赖后，点击「预览第一套皮肤」。空资料库可用游戏自带的十字军试播。
 4. 点击「添加 Mod」，选择已解压的 Mod 文件夹。在「英雄外观」点击皮肤名称看动画，点击缩略图看大图。「选用此包」会保存选择。
