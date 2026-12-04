@@ -2,7 +2,7 @@
 
 给 Steam 版《暗黑地牢 1》玩家做的本地 Mod 管理器。选中英雄皮肤就能切换外观、播放待机和技能动作。挑好后，再查看文件变化并应用到游戏。
 
-[下载 Windows 桌面测试版（ZIP）](https://github.com/alay31231/darkest-dungeon-skin-manager/releases/download/v0.1.3-beta-windows/DarkestDungeonSkinManager-Windows.zip) · [下载 macOS 测试版](https://github.com/alay31231/darkest-dungeon-skin-manager/releases/download/v0.1.1-beta/darkest-dungeon-skin-manager-0.1.1-beta-macos.zip) · [首次使用](#首次使用) · [反馈问题](https://github.com/alay31231/darkest-dungeon-skin-manager/issues)
+[下载 Windows 1.0 正式版（ZIP）](https://github.com/alay31231/darkest-dungeon-skin-manager/releases/download/v1.0.0/DarkestDungeonSkinManager-Windows-v1.0.0.zip) · [下载 macOS 测试版](https://github.com/alay31231/darkest-dungeon-skin-manager/releases/download/v0.1.1-beta/darkest-dungeon-skin-manager-0.1.1-beta-macos.zip) · [首次使用](#首次使用) · [反馈问题](https://github.com/alay31231/darkest-dungeon-skin-manager/issues)
 
 ![英雄外观页选中了 ZIMIK 的变形者皮肤，播放器正在展示 A 槽兽形的战斗待机](docs/media/skin-browser.png)
 
@@ -22,7 +22,7 @@
 2. 双击 `skin_manager/Darkest Dungeon Skin Manager.app`。若系统限制运行本地签名的测试版，可使用同目录的 `启动皮肤管理器.command` 打开浏览器界面，或按下文从源码构建窗口。
 3. 首次进入「资料管理 → 环境检测」。管理器会查找本机 Steam 游戏库；手动选择时，选中 `steamapps/common/DarkestDungeon`。按检测结果配置动画依赖后，点击「预览第一套皮肤」。空资料库可用游戏自带的十字军试播。
 4. 点击「添加 Mod」，选择已解压的 Mod 文件夹。在「英雄外观」点击皮肤名称看动画，点击缩略图看大图。「选用此包」会保存选择。
-5. 退出游戏，点击「比对并应用」，核对变化后确认。需要直接替换官方 DLC 的条目另有备份要求。[部署与恢复说明](skin_manager/README.md)
+5. 退出游戏，点击「比对并应用」，核对变化后确认。Windows 1.0 将选中的皮肤及 DLC 内容写入游戏目录的 `mods/skin_manager_generated`。macOS 版需要直接替换官方 DLC 的条目另有备份要求。[部署与恢复说明](skin_manager/README.md)
 6. 启动游戏，在要玩的存档中启用地牢工坊生成的皮肤包。
    - 在 **macOS** 上，在该存档的「DLC」选项中勾选生成的皮肤包。
    - 在 **Windows** 上，在该存档的「Mod」列表中勾选 **Skin Manager Generated**。
