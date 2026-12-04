@@ -6,7 +6,9 @@
 2. 管理器会查找 Steam 游戏库。手动选择时，选中同时包含 `heroes` 和 `dlc` 的游戏目录。
 3. 点击「添加 Mod」，选择已解压的 Mod 文件夹。也可选择包含多个独立英雄 Mod 的上一级文件夹，例如皮肤合集的 `Skins`。导入会复制文件到游戏目录下的资料库。
 4. 普通皮肤导入和应用可直接使用。播放动画时打开「资料管理 → 环境检测」，点击「一键安装动画依赖」。程序校验下载内容，并将缺少的工具保存到 `_internal/skin_manager/tools/skin_adaptation/vendor`。
-5. 先退出游戏，再「比对并应用」。普通皮肤会生成到 `mods/skin_manager_generated`。在游戏的 Mod 列表中启用 **Skin Manager Generated**。取消选用并再次应用即可从生成包移除皮肤。官方 DLC 直装需对应游戏版本的可信原版备份。
+5. 先退出游戏，再「比对并应用」。普通皮肤会生成到 `mods/skin_manager_generated`。官方 DLC 直装需对应游戏版本的可信原版备份。
+6. 启动游戏，在要玩的存档的「Mod」列表中勾选 **Skin Manager Generated**。macOS 版在该存档的「DLC」选项里勾选生成的皮肤包。
+7. 要撤下普通英雄皮肤，退出游戏，在地牢工坊里取消选用并再次应用。
 
 关闭桌面窗口或点击「资料管理 → 退出」会关闭本地服务。应用中的写入事务会先完成。需要用浏览器排错时，运行 `Start-Windows.cmd`。启动日志位于 `%LOCALAPPDATA%\DarkestDungeonSkinManager\desktop.log`。
 
