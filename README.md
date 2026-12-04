@@ -1,8 +1,8 @@
 # 地牢工坊 · Darkest Dungeon Skin Manager
 
-给 macOS Steam 版《暗黑地牢 1》玩家做的本地 Mod 管理器。选中英雄皮肤就能切换外观、播放待机和技能动作。挑好后，再查看文件变化并应用到游戏。
+给 Steam 版《暗黑地牢 1》玩家做的本地 Mod 管理器。选中英雄皮肤就能切换外观、播放待机和技能动作。挑好后，再查看文件变化并应用到游戏。
 
-[下载 macOS 测试版](https://github.com/alay31231/darkest-dungeon-skin-manager/releases/download/v0.1.1-beta/darkest-dungeon-skin-manager-0.1.1-beta-macos.zip) · [首次使用](#首次使用) · [反馈问题](https://github.com/alay31231/darkest-dungeon-skin-manager/issues)
+[下载 Windows 实机测试版（ZIP）](https://github.com/alay31231/darkest-dungeon-skin-manager/releases/download/v0.1.2-beta-windows/DarkestDungeonSkinManager-Windows-test.zip) · [下载 macOS 测试版](https://github.com/alay31231/darkest-dungeon-skin-manager/releases/download/v0.1.1-beta/darkest-dungeon-skin-manager-0.1.1-beta-macos.zip) · [首次使用](#首次使用) · [反馈问题](https://github.com/alay31231/darkest-dungeon-skin-manager/issues)
 
 ![英雄外观页选中了 ZIMIK 的变形者皮肤，播放器正在展示 A 槽兽形的战斗待机](docs/media/skin-browser.png)
 
@@ -13,6 +13,10 @@
 演示皮肤为 ZIMIK 的《Abomination Skin》。你可以在管理器里预览自己安装的皮肤，下载包只提供管理器及配套文档。
 
 ## 首次使用
+
+**Windows 10/11** 用户请安装 Python 3.12 或更新版本（保留 Python 启动器和 Tcl/Tk），完整解压 Windows ZIP，双击 **Start-Windows.cmd**。需要动画预览时请按包内 WINDOWS.md 配置依赖。当前版本正在进行游戏内实机验收。
+
+**macOS** 用户从步骤 1 开始，Windows 用户启动后从步骤 3 开始。
 
 1. 解压 `darkest-dungeon-skin-manager-0.1.1-beta-macos.zip`，保留整个文件夹。在 macOS 13 或更高版本上，安装 Python 3.9 或更新版本，推荐 Python 3.12。
 2. 双击 `skin_manager/Darkest Dungeon Skin Manager.app`。若系统限制运行本地签名的测试版，可使用同目录的 `启动皮肤管理器.command` 打开浏览器界面，或按下文从源码构建窗口。
