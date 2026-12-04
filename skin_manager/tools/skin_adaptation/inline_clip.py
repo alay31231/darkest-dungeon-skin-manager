@@ -10,6 +10,7 @@ import tempfile
 
 from preview_workspace import GAME, ROOT, core
 from preview_runtime import find_ffmpeg, renderer_command
+from viewer import QUIET_PROCESS
 from motion_sources import action_list, motion_pages, skin_roots, stage_motion
 
 
@@ -28,21 +29,22 @@ def only_transparent_textures(roots, hero, slot, actions):
     if not pages:
         return False
     check = subprocess.run(renderer_command("--check-alpha", *map(str, sorted(pages))), cwd=ROOT,
-                           capture_output=True, timeout=45)
+                           capture_output=True, timeout=45, **QUIET_PROCESS)
     return check.returncode == 0 and check.stdout.strip() == b"transparent"
 
 
 def encode(skeleton, output, animation):
     ffmpeg = find_ffmpeg()
     command = renderer_command(str(skeleton), animation)
-    with tempfile.TemporaryFile() as errors, subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=errors) as frames:
+    with tempfile.TemporaryFile() as errors, subprocess.Popen(
+            command, cwd=ROOT, stdout=subprocess.PIPE, stderr=errors, **QUIET_PROCESS) as frames:
         try:
             video = subprocess.run(
                 [ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-f", "rawvideo",
                  "-pix_fmt", "rgb24", "-s", "480x320", "-r", "24", "-i", "pipe:0", "-an",
                  "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
                  "-movflags", "+faststart", str(output)],
-                stdin=frames.stdout, capture_output=True, timeout=50)
+                stdin=frames.stdout, capture_output=True, timeout=50, **QUIET_PROCESS)
             frames.stdout.close()
             if frames.wait(timeout=3):
                 errors.seek(0)

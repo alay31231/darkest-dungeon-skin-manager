@@ -1525,12 +1525,26 @@ function displayEnvironment(report) {
   ).join("");
   document.body.classList.toggle("needs-game", !report.game_ready);
   document.getElementById("chooseGame").hidden = report.game_ready;
+  document.getElementById("installPreview").hidden = !report.preview_installable;
   const pack = firstPreviewPack();
   document.getElementById("firstPreview").hidden = !report.preview_ready || (!pack && !report.sample_available);
   document.getElementById("firstPreviewName").textContent = report.preview_ready
     ? (pack?.pack.title || (report.sample_available ? uiText("原版十字军 · A 槽") : uiText("未找到十字军 A 槽。请通过 Steam 验证游戏文件，或导入英雄皮肤。"))) : "";
 }
 
+document.getElementById("installPreview").addEventListener("click", async event => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  button.textContent = uiText("正在下载安装…");
+  try {
+    displayEnvironment(await api("/api/install-preview", {method:"POST", body:{}}));
+    if (environmentState.preview_ready) await loadInitialState();
+  } catch (error) { showError(error.message); }
+  finally {
+    button.disabled = false;
+    button.textContent = uiText("一键安装动画依赖");
+  }
+});
 document.getElementById("environmentRefresh").addEventListener("click", async event => {
   const button = event.currentTarget;
   button.disabled = true;

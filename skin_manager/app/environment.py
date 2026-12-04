@@ -3,9 +3,9 @@ import os
 import json
 import re
 import subprocess
-import sys
 from pathlib import Path
 
+from . import python_worker
 from .skin_manager import detect_layout, write_json_atomic
 
 LOCATION = Path.home() / "Library/Application Support/DarkestDungeonSkinManager/location.json"
@@ -13,7 +13,8 @@ STEAM = Path.home() / "Library/Application Support/Steam"
 if os.name == "nt":
     from . import windows
     STEAM = windows.steam_root()
-    LOCATION = Path(os.environ["LOCALAPPDATA"]) / "DarkestDungeonSkinManager/location.json"
+    LOCATION = Path(os.environ.get("DD_SKIN_PROFILE") or
+                    Path(os.environ["LOCALAPPDATA"]) / "DarkestDungeonSkinManager") / "location.json"
 
 
 def game_present(root):
@@ -47,8 +48,7 @@ def preview_checks(tool):
     probe = tool.parent / "preview_runtime.py"
     if probe.is_file():
         try:
-            run = subprocess.run([sys.executable, "-B", str(probe)], capture_output=True,
-                                 text=True, timeout=18, check=True)
+            run = python_worker.run("preview-check", capture_output=True, timeout=25, check=True)
             return json.loads(run.stdout)
         except (OSError, ValueError, subprocess.SubprocessError):
             pass

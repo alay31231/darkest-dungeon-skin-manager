@@ -32,11 +32,13 @@ def game_running():
 
 
 def folders(prompt, multiple, *, english=False):
+    from . import python_worker
+
     if english:
         prompt = "Choose mod folders" if multiple else "Choose a folder"
     # Run Tk's event loop on the main thread of its own short-lived process.
-    result = subprocess.run(
-        [sys.executable, "-X", "utf8", "-B", __file__, prompt, "many" if multiple else "one", "en" if english else "zh"],
+    result = python_worker.run(
+        "folders", prompt, "many" if multiple else "one", "en" if english else "zh",
         capture_output=True, encoding="utf-8", check=True,
     )
     return [Path(item) for item in json.loads(result.stdout)]

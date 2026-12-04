@@ -1,4 +1,7 @@
 const englishMessages = Object.freeze({
+  "一键安装动画依赖": "Install animation tools",
+  "正在下载安装…": "Downloading and installing…",
+  "安装失败：": " installation failed: ",
   "暗黑地牢 · Mod 整合器": "Darkest Dungeon · Mod Manager",
   "管理器功能": "Manager navigation",
   "地牢工坊": "Dungeon Workshop",

@@ -115,7 +115,8 @@ MANAGER_DIR = Path(__file__).resolve().parent.parent
 ADX_PREVIEW_PACK = "library:Hotaru to Runaway - ADX V1 Nine Skins:runaway"
 WEB_DIR = Path(__file__).resolve().parent / "web"
 
-from skin_manager import deployment, deduplication, environment
+from skin_manager import deployment, deduplication, environment, python_worker
+from skin_manager.file_ops import is_link
 
 
 def derive_game_root() -> Path:
@@ -133,17 +134,22 @@ def _json_safe(value: Any) -> Any:
 
 
 def _windows_folders(prompt, multiple):
-    from . import windows
-    try:
-        selected = windows.folders(prompt, multiple, english=_picker_english.get())
-    except (OSError, ValueError, subprocess.SubprocessError) as error:
-        raise SkinManagerError("无法打开文件夹选择器，请确认已安装带 Tcl/Tk 的完整版 Python。") from error
+    dialog = _desktop_folder_dialog.get()
+    if dialog:
+        selected = [Path(path) for path in dialog(multiple) or ()]
+    else:
+        from skin_manager import windows
+        try:
+            selected = windows.folders(prompt, multiple, english=_picker_english.get())
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            raise SkinManagerError("无法打开文件夹选择器，请确认已安装带 Tcl/Tk 的完整版 Python。") from error
     if not selected:
         raise SkinManagerError("已取消选择")
     return selected
 
 
 _picker_english = ContextVar("picker_english", default=False)
+_desktop_folder_dialog = ContextVar("desktop_folder_dialog", default=None)
 
 
 def choose_import_folder(*, game=False) -> Path:
@@ -261,7 +267,8 @@ class SkinManagerService:
         checks = environment.preview_checks(self.animation_tool)
         return {"game_ready": located, "game_root": str(self.game_root) if located else "",
                 "first_launch": self.first_launch, "sample_available": located and sample, "checks": checks,
-                "preview_ready": located and all(c["ok"] for c in checks)}
+                "preview_ready": located and all(c["ok"] for c in checks),
+                "preview_installable": os.name == "nt" and any(not row["ok"] for row in checks)}
 
     def _catalog(self) -> Dict[str, Any]:
         if not self._catalog_ready:
@@ -799,7 +806,24 @@ class SkinManagerService:
     def import_mods(self, paths: Sequence[Path | str] | None = None) -> Dict[str, Any]:
         """Auto-detect and independently import several Mod directories."""
 
-        selected, requested_count, duplicate_count = self._normalise_batch_paths(paths)
+        selected, _, duplicate_count = self._normalise_batch_paths(paths)
+        expanded = []
+        for _, path in selected:
+            children = []
+            if path.is_dir() and not is_link(path) and not (path / "project.xml").exists():
+                try:
+                    folders = sorted((item for item in path.iterdir()
+                                      if item.is_dir() and not item.name.startswith(".")),
+                                     key=lambda item: item.name.casefold())
+                    if folders and all(not is_link(item) and (item / "project.xml").is_file()
+                                       and (item / "heroes").is_dir() for item in folders):
+                        children = folders
+                except OSError:
+                    pass
+            expanded.extend(children or [path])
+        selected, expanded_count, expanded_duplicates = self._normalise_batch_paths(expanded)
+        requested_count = expanded_count + duplicate_count
+        duplicate_count += expanded_duplicates
         imported: list[Dict[str, Any]] = []
         failed: list[Dict[str, Any]] = []
         for display_path, selected_path in selected:
@@ -1097,11 +1121,13 @@ class SkinManagerService:
         helper = self.animation_tool.with_name("inline_clip.py")
         if not helper.is_file():
             raise SkinManagerError("本机尚未安装动画预览组件。")
-        command = [sys.executable, "-B", str(helper), "--hero", pack["hero"], "--pack-id", pack_id, "--slot", slot]
+        arguments = ["--hero", pack["hero"], "--pack-id", pack_id, "--slot", slot]
         if action is not None:
-            command.extend(["--action", action])
+            arguments.extend(["--action", action])
         with self.motion_workers:
-            clip = subprocess.run(command, env=dict(os.environ, DD_SKIN_GAME_ROOT=str(self.game_root)), capture_output=True, timeout=75)
+            clip = python_worker.run("inline-clip", *arguments,
+                                     env=dict(os.environ, DD_SKIN_GAME_ROOT=str(self.game_root)),
+                                     capture_output=True, timeout=75)
         if clip.returncode:
             problem = UnplayableMotion if clip.returncode == 3 else SkinManagerError
             raise problem(clip.stderr.decode(errors="replace").strip()[-800:] or "此动作暂时无法预览。")
@@ -1118,12 +1144,19 @@ class SkinManagerService:
 
 
 class SkinManagerHTTPServer(ThreadingHTTPServer):
-    daemon_threads = True
+    # server_close waits for in-flight requests, including an apply transaction.
+    daemon_threads = False
+    folder_dialog = None
 
     def __init__(self, address: tuple[str, int], service: SkinManagerService, token: str) -> None:
         self.service = service
         self.token = token
         super().__init__(address, SkinManagerHandler)
+
+    def get_request(self):
+        connection, address = super().get_request()
+        connection.settimeout(5)
+        return connection, address
 
 
 class SkinManagerHandler(BaseHTTPRequestHandler):
@@ -1255,10 +1288,19 @@ class SkinManagerHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.CONFLICT, {"error": "另一个操作正在进行，请稍候。"})
             return
         language_token = _picker_english.set(self.headers.get("Accept-Language", "").lower().startswith("en"))
+        dialog_token = _desktop_folder_dialog.set(self.server.folder_dialog)
         try:
             if parsed.path == "/api/quit":
                 self._send_json(HTTPStatus.OK, {"message": "管理器已退出，可以关闭此页面。"})
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
+                return
+            if parsed.path == "/api/install-preview":
+                if os.name != "nt":
+                    raise SkinManagerError("一键安装仅支持 Windows。")
+                from skin_manager import preview_install
+                tool = self.server.service.animation_tool
+                preview_install.install(tool.parent, environment.preview_checks(tool))
+                self._send_json(HTTPStatus.OK, self.server.service.environment_status())
                 return
             payload = self._read_json()
             if parsed.path == "/api/choose-game":
@@ -1352,6 +1394,7 @@ class SkinManagerHandler(BaseHTTPRequestHandler):
         except Exception as exc:  # user-facing local API boundary
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
         finally:
+            _desktop_folder_dialog.reset(dialog_token)
             _picker_english.reset(language_token)
             lock.release()
 
@@ -1362,6 +1405,18 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--no-browser", action="store_true", help="不自动打开浏览器")
     parser.add_argument("--check", action="store_true", help="读取状态后退出，用于安装检查")
     return parser
+
+
+def create_local_server(service, port=0):
+    token = secrets.token_urlsafe(24)
+    server = SkinManagerHTTPServer(("127.0.0.1", port), service, token)
+    return server, f"http://127.0.0.1:{server.server_port}/?token={urllib.parse.quote(token)}"
+
+
+def close_local_server(server):
+    server.server_close()
+    if server.service.prepared_deployment:
+        server.service.cancel_deployment(server.service.prepared_deployment)
 
 
 def main(argv: Optional[list[str]] = None) -> int:
@@ -1379,9 +1434,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     if not (WEB_DIR / "index.html").is_file():
         print("网页前端文件缺失：" + str(WEB_DIR), file=sys.stderr)
         return 2
-    token = secrets.token_urlsafe(24)
-    server = SkinManagerHTTPServer(("127.0.0.1", args.port), service, token)
-    url = f"http://127.0.0.1:{server.server_port}/?token={urllib.parse.quote(token)}"
+    server, url = create_local_server(service, args.port)
     print("暗黑地牢 Mod 整合器：" + url, flush=True)
     if not args.no_browser:
         threading.Timer(0.2, lambda: webbrowser.open(url)).start()
@@ -1390,9 +1443,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     except KeyboardInterrupt:
         pass
     finally:
-        server.server_close()
-        if server.service.prepared_deployment:
-            server.service.cancel_deployment(server.service.prepared_deployment)
+        close_local_server(server)
     return 0
 
 

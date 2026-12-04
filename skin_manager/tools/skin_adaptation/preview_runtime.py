@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import zipfile
 
-from viewer import ROOT, JAR, find_java, validate_jar
+from viewer import ROOT, JAR, QUIET_PROCESS, find_java, validate_jar
 
 
 @lru_cache(maxsize=1)
@@ -28,6 +28,9 @@ def renderer_command(*arguments):
 
 
 def find_ffmpeg():
+    bundled = ROOT / "vendor/ffmpeg.exe"
+    if os.name == "nt" and bundled.is_file():
+        return str(bundled)
     binary = shutil.which("ffmpeg") or next((p for p in ("/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg")
                                              if os.access(p, os.X_OK)), None)
     if not binary:
@@ -55,7 +58,8 @@ def inspect():
             raise ValueError("缺少 InlineClip$Page.class")
         # A Java launch exercises class loading when a working JVM is available.
         if rows[0]["ok"]:
-            subprocess.run(renderer_command("--check-alpha"), cwd=ROOT, capture_output=True, check=True, timeout=10)
+            subprocess.run(renderer_command("--check-alpha"), cwd=ROOT, capture_output=True,
+                           check=True, timeout=10, **QUIET_PROCESS)
         elif not (ROOT / "java/classes/InlineClip.class").is_file():
             raise ValueError("缺少 InlineClip.class")
         return "Spine 2.1.27 组件已就绪" if rows[0]["ok"] else "组件已找到，安装 Java 后可试播"
@@ -66,7 +70,7 @@ def inspect():
         subprocess.run([ffmpeg, "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "16x16",
                         "-i", "pipe:0", "-frames:v", "1", "-c:v", "libx264", "-f", "mp4",
                         "-movflags", "frag_keyframe+empty_moov", "pipe:1"], input=bytes(16*16*3),
-                       capture_output=True, check=True, timeout=5)
+                        capture_output=True, check=True, timeout=5, **QUIET_PROCESS)
         return "已成功编码 H.264 测试帧"
     check("FFmpeg 视频编码", encode_frame, "请安装带 libx264 的 FFmpeg。")
     return rows

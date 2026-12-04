@@ -16,6 +16,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parent
 JAR = ROOT / "vendor" / "skeletonViewer-2.1.27.jar"
 URL = "https://esotericsoftware.com/files/sv/skeletonViewer-2.1.27.jar"
+QUIET_PROCESS = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
 
 
 def validate_jar(path):
@@ -60,7 +61,8 @@ def install():
 
 def find_java():
     candidate = os.environ.get("DD_SKIN_JAVA")
-    bundled = ROOT / "vendor" / "java8" / "Contents" / "Home" / "bin" / "java"
+    bundled = ROOT / "vendor" / ("java8-windows/bin/java.exe" if os.name == "nt"
+                                 else "java8/Contents/Home/bin/java")
     if not candidate and bundled.is_file():
         candidate = str(bundled)
     if not candidate and sys.platform == "darwin":
@@ -74,7 +76,7 @@ def find_java():
         candidate = str(java_home) if os.name == "nt" and java_home.is_file() else shutil.which("java")
     if not candidate:
         raise ValueError("未找到 Java；可用 DD_SKIN_JAVA 指定已有 Java 可执行文件")
-    check = subprocess.run([candidate, "-version"], capture_output=True, text=True)
+    check = subprocess.run([candidate, "-version"], capture_output=True, text=True, errors="replace", **QUIET_PROCESS)
     if check.returncode:
         raise ValueError("Java 无法运行：" + check.stderr.strip())
     return candidate, (check.stderr or check.stdout).strip()
